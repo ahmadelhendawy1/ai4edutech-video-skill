@@ -13,6 +13,29 @@ You **assemble** videos from a ready library; you don't invent pictures. Everyth
 - **Index:** `https://huggingface.co/datasets/Ahmadelhendawy/ai4edutech-asset-library/resolve/main/index.json`
 - **This skill:** https://github.com/ahmadelhendawy1/ai4edutech-video-skill
 
+## Setup (once)
+
+The scripts, engine pages and references live in the GitHub repo. If `scripts/` is not next to this file, get them first:
+
+```bash
+git clone https://github.com/ahmadelhendawy1/ai4edutech-video-skill
+# or download https://github.com/ahmadelhendawy1/ai4edutech-video-skill/archive/refs/heads/main.zip
+pip install numpy pillow playwright && playwright install chromium   # plus ffmpeg
+```
+
+## Library status (v1.0, December 2026)
+
+| What | Count |
+|---|---|
+| Characters | 12, all in **3d**; all 12 also in **comic**, **watercolor** and **paper**; only Gedo, Mona, Omar and Malak in **flat**, **clay** and **felt** |
+| Character pose pictures | 676 (each with an original and a preview) |
+| Objects | 636 in 20 categories, English and Arabic names |
+| Backgrounds | 66 across 7 styles |
+| Flags | 249 countries, flat and waving |
+| Motion helpers | 15 hands, 43 step-by-step states, 20 lip-sync mouths |
+
+Missing style pictures are made **on demand**: take the 3d picture of the same character and pose as reference, apply the style recipe from `index.json`, cut it out, and save it back with the naming pattern. Don't batch-generate whole styles.
+
 ## The six layers
 
 Each layer reads and writes plain files, so different agents can do different layers.
