@@ -10,6 +10,8 @@ A layered skill any AI agent can use to turn a lesson into a finished educationa
 
 Start with [`SKILL.md`](SKILL.md).
 
+Works with any HTML-to-video renderer: the built-in one (Python + headless Chrome), or [HyperFrames](https://github.com/heygen-com/hyperframes) by HeyGen. See [`reference/hyperframes.md`](reference/hyperframes.md).
+
 ```bash
 pip install numpy pillow playwright && playwright install chromium   # plus ffmpeg
 python scripts/library.py info

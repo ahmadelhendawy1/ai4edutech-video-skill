@@ -46,6 +46,7 @@ Each layer reads and writes plain files, so different agents can do different la
 | 2 | **Storyboard** | script → `storyboard.json` (the single source of truth) | `scripts/library.py search`, [reference/storyboard.md](reference/storyboard.md) |
 | 3 | **Voice** | storyboard narration → voice files + real shot lengths | ElevenLabs (or the teacher's recording) |
 | 4A | **Render: motion graphics** | storyboard + library cut-outs → frames | `library.py fetch`, `engine/`, `scripts/render.py` |
+| 4A+ | *(optional)* **Render with HyperFrames** | same inputs, HeyGen's HTML-to-video framework | [reference/hyperframes.md](reference/hyperframes.md) |
 | 4B | **Render: Flow / Veo** | storyboard + library originals → one clip per shot | `scripts/flow_prompts.py`, a browser agent on Google Flow |
 | 5 | **Assemble** | frames or clips + voice + music → MP4 | `scripts/sound.py`, `scripts/assemble.py` |
 | 6 | **Check** | MP4 → pass, or a list of shots to redo | frame checks ([reference/checks.md](reference/checks.md)) |
@@ -90,7 +91,7 @@ scripts/render.py        headless-Chrome frame renderer for engine pages (stills
 scripts/sound.py         synthesised music bed + sound effects from an events list
 scripts/assemble.py      mix (voice over ducked music), frames -> MP4, Flow clips -> MP4
 engine/                  two working engine pages (16:9 lesson with lip-sync, 9:16 reel with mesh rig) + README
-reference/               storyboard format, Flow/Veo guide, motion rules, checks, index format
+reference/               storyboard format, Flow/Veo guide, motion rules, checks, index format, HyperFrames option
 examples/                storyboard_prepositions.json (a 41 s 9:16 reel)
 ```
 
