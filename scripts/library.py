@@ -10,13 +10,19 @@ Usage
   python library.py fetch characters/3d/nour/wave.png objects/food/red-apple.png --out assets/
 
 Environment
-  AI4E_LIBRARY   index location: a local folder or file, or a URL (default: the Hugging Face dataset)
+  AI4E_LIBRARY   index location: a local folder or file, or a URL (default: GitHub, then Hugging Face)
+  AI4E_SOURCE    'github' (default: GitHub first, Hugging Face if GitHub fails) or 'hf' (Hugging Face first)
   HF_TOKEN       optional free Hugging Face token (higher download limits)
+
+GitHub comes first because Claude's default network settings allow github.com (and raw.githubusercontent.com)
+but not huggingface.co. Both hold the same files at the same paths.
   AI4E_CACHE     cache folder (default ~/.cache/ai4e-library)
 """
 import argparse, json, os, sys, urllib.request, shutil
 
-DEFAULT = 'https://huggingface.co/datasets/Ahmadelhendawy/ai4edutech-asset-library/resolve/main/index.json'
+GITHUB = 'https://raw.githubusercontent.com/ahmadelhendawy1/ai4edutech-asset-library/main/'
+HF = 'https://huggingface.co/datasets/Ahmadelhendawy/ai4edutech-asset-library/resolve/main/'
+BASES = [HF, GITHUB] if os.environ.get('AI4E_SOURCE', 'github').lower() == 'hf' else [GITHUB, HF]
 CACHE = os.path.expanduser(os.environ.get('AI4E_CACHE', '~/.cache/ai4e-library'))
 
 
@@ -29,15 +35,26 @@ def _get(url):
         return r.read()
 
 
+def _get_any(p):
+    """try each mirror in order; return (bytes, base used)"""
+    errs = []
+    for b in BASES:
+        try:
+            return _get(b + p), b
+        except Exception as e:
+            errs.append(f'{b.split("/")[2]}: {e}')
+    raise OSError('; '.join(errs))
+
+
 def load_index(src=None):
-    src = src or os.environ.get('AI4E_LIBRARY', DEFAULT)
-    if os.path.isdir(src):
+    src = src or os.environ.get('AI4E_LIBRARY')
+    if src and os.path.isdir(src):
         src = os.path.join(src, 'index.json')
-    if os.path.exists(src):
+    if src and os.path.exists(src):
         idx = json.load(open(src, encoding='utf-8')); idx['_local_root'] = os.path.dirname(os.path.abspath(src)); return idx
     os.makedirs(CACHE, exist_ok=True); cp = os.path.join(CACHE, 'index.json')
     try:
-        data = _get(src); open(cp, 'wb').write(data)
+        data = _get(src) if src else _get_any('index.json')[0]; open(cp, 'wb').write(data)
     except Exception as e:
         if not os.path.exists(cp):
             sys.exit(f'Cannot reach the library index ({e}). Set AI4E_LIBRARY to a local copy.')
@@ -46,6 +63,8 @@ def load_index(src=None):
 
 
 def rel(idx, url):
+    for b in (HF, GITHUB):
+        if url.startswith(b): return url[len(b):]
     return url.split('/resolve/main/', 1)[1] if '/resolve/main/' in url else url
 
 
@@ -61,7 +80,7 @@ def fetch(idx, paths, out):
         else:
             cp = os.path.join(CACHE, p)
             if not os.path.exists(cp):
-                os.makedirs(os.path.dirname(cp), exist_ok=True); open(cp, 'wb').write(_get(idx['base_url'] + p))
+                os.makedirs(os.path.dirname(cp), exist_ok=True); open(cp, 'wb').write(_get_any(p)[0])
             shutil.copy(cp, dst)
         got.append(dst)
     return got

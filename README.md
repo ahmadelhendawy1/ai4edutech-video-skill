@@ -5,8 +5,8 @@ A layered skill any AI agent can use to turn a lesson into a finished educationa
 - **Motion graphics:** 2.5D animation in code, rendered to MP4.
 - **3D cartoon:** made with Google Flow / Veo from library pictures.
 
-**Pictures and index:** https://huggingface.co/datasets/Ahmadelhendawy/ai4edutech-asset-library
-(a copy of the index is in [`library/index.json`](library/index.json))
+**Pictures and index:** https://github.com/ahmadelhendawy1/ai4edutech-asset-library
+(mirror on Hugging Face: https://huggingface.co/datasets/Ahmadelhendawy/ai4edutech-asset-library; a copy of the index is in [`library/index.json`](library/index.json))
 
 Start with [`SKILL.md`](SKILL.md).
 

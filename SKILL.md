@@ -1,6 +1,6 @@
 ---
 name: ai4edutech-video-skill
-description: Turn a lesson into a finished educational video using the AI4EduTech Asset Library on Hugging Face, either as code-based 2.5D motion graphics or as a 3D cartoon made with Google Flow / Veo. Use for lesson videos, explainer reels, animated stories for Arab and Egyptian classrooms.
+description: Turn a lesson into a finished educational video using the AI4EduTech Asset Library (GitHub, mirrored on Hugging Face), either as code-based 2.5D motion graphics or as a 3D cartoon made with Google Flow / Veo. Use for lesson videos, explainer reels, animated stories for Arab and Egyptian classrooms.
 ---
 
 # AI4EduTech Video Skill
@@ -9,8 +9,11 @@ description: Turn a lesson into a finished educational video using the AI4EduTec
 
 You **assemble** videos from a ready library; you don't invent pictures. Everything heavy (character descriptions, poses, styles, scenes, camera moves) is already in the library index.
 
-- **Library (pictures + index):** https://huggingface.co/datasets/Ahmadelhendawy/ai4edutech-asset-library
-- **Index:** `https://huggingface.co/datasets/Ahmadelhendawy/ai4edutech-asset-library/resolve/main/index.json`
+- **Library (pictures + index), main copy:** https://github.com/ahmadelhendawy1/ai4edutech-asset-library
+- **Index:** `https://raw.githubusercontent.com/ahmadelhendawy1/ai4edutech-asset-library/main/index.json`
+- **Mirror:** https://huggingface.co/datasets/Ahmadelhendawy/ai4edutech-asset-library (same files, same paths)
+
+`scripts/library.py` downloads from GitHub first, because Claude's default network settings allow GitHub but not Hugging Face. It falls back to Hugging Face on its own. Only the pictures a video needs are downloaded; never clone the whole library (about 1.4 GB).
 - **This skill:** https://github.com/ahmadelhendawy1/ai4edutech-video-skill
 
 ## Setup (once)
@@ -80,7 +83,7 @@ Each layer reads and writes plain files, so different agents can do different la
    - Scene: soft contact shadows, camera push-ins and drifts, depth blur.
 6. **No brand logo** in lesson videos unless the person asks for one.
 7. **Never overwrite** a delivered file: write `_v2`, `_v3`. Always tell the person where the files are.
-8. **Respect the library's download limits:** cache downloads, and set the `HF_TOKEN` environment variable to a free Hugging Face token.
+8. **Respect the library's download limits:** download only what the storyboard needs, keep the cache, and if you use the Hugging Face mirror, set `HF_TOKEN` to a free Hugging Face token.
 
 ## Files
 
