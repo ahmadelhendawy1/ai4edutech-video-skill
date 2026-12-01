@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Adjective + preposition – sample reel</title>
+<style>
+@font-face{font-family:Nunito;font-weight:800;src:url(a/nunito-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-weight:900;src:url(a/nunito-latin-900-normal.woff2) format('woff2')}
+html,body{margin:0;background:#000}canvas{display:block;height:100vh;width:auto;margin:auto}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+'use strict';
+/* 40-second vertical reel (9:16) built from the AI4EduTech Asset Library. Design space 720x1280, drawn at 1.5x. */
+const C = document.getElementById('c'), g = C.getContext('2d'), W = 720, H = 1280, S = 1.5, DUR = 41.2;
+const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => cl((t - a) / (b - a)), lerp = (a, b, p) => a + (b - a) * p;
+const eIO = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, eOut = p => 1 - Math.pow(1 - p, 3);
+const back = p => { const c = 2.0; p -= 1; return 1 + (c + 1) * p * p * p + c * p * p; };
+const spring = p => p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.exp(-6 * p) * Math.cos(12 * p);
+const win = (t, a, b, fi = .3, fo = .3) => Math.min(seg(t, a, a + fi), 1 - seg(t, b - fo, b));
+const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const F = (w, s) => `${w} ${s}px Nunito, Arial, sans-serif`;
+const RED = '#a8432c', YEL = '#ffd166', GRN = '#2a9d5c', INK = '#1f2a44';
+
+const IMG = {}, META = {};
+const NAMES = ['bg_bedroom.jpg', 'bg_library.jpg', 'bg_desert_night.jpg', 'bg_red_sea.jpg', 'bg_city_park.jpg',
+  'nour_base.png', 'nour_cheer.png', 'nour_explain.png', 'nour_point_up.png', 'nour_point_side.png', 'nour_read.png', 'nour_surprise.png', 'nour_think.png', 'nour_wave.png',
+  'salma_wave.png', 'salma_cheer.png', 'karim_wave.png', 'karim_cheer.png',
+  'p_spider.png', 'p_telescope.png', 'p_goggles.png', 'p_house.png', 'p_helmet.png', 'p_heart.png', 'p_check.png', 'p_cross.png', 'p_trophy.png', 'p_cert.png', 'p_star.png', 'p_medal.png'];
+const load = n => new Promise(r => { const i = new Image(); i.onload = r; i.src = 'a/' + n; IMG[n.replace(/\.(png|jpg)$/, '')] = i; });
+
+/* ---------- helpers ---------- */
+function bg(key, z = 1, dx = 0, dy = 0, blur = 0) { g.save(); if (blur) g.filter = `blur(${blur}px)`; g.translate(W / 2 + dx, H / 2 + dy); g.scale(z, z); g.drawImage(IMG[key], -W / 2 - 16, -H / 2 - 16, W + 32, H + 32); g.restore(); }
+function prop(key, x, y, size, alpha = 1, rot = 0, sc = 1, sh = true) {
+  const im = IMG[key]; if (!im || alpha <= 0 || sc <= 0) return; const s = size / Math.max(im.width, im.height) * sc;
+  g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(rot);
+  if (sh) { g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 16; g.shadowOffsetY = 8; }
+  g.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); g.restore();
+}
+function shadow(x, y, w, a = .28) { g.save(); g.globalAlpha = a; g.fillStyle = '#000'; g.filter = 'blur(6px)'; g.beginPath(); g.ellipse(x, y + 4, w, 14, 0, 0, 7); g.fill(); g.restore(); }
+/* a character pose picture that breathes and sways around the feet; several poses cross-fade by time windows */
+/* ---------- 2.5D rig: every Nour pose is a soft mesh that breathes, shifts weight, tilts its head and blinks ---------- */
+const RIG = {
+  nour_base: { eyes: [[97, 145], [158, 143]], neck: [127, 240] }, nour_surprise: { eyes: [[98, 145], [157, 145]], neck: [127, 252] },
+  nour_think: { eyes: [[90, 142], [152, 130]], neck: [125, 246] }, nour_cheer: { eyes: [[239, 142], [301, 155]], neck: [263, 250], arms: [[60, 60], [480, 70]] },
+  nour_explain: { eyes: [[199, 145], [261, 143]], neck: [229, 250], arms: [[30, 380]] }, nour_point_up: { eyes: [[150, 142], [210, 142]], neck: [180, 250], arms: [[40, 220]] },
+  nour_wave: { eyes: [[161, 145], [225, 145]], neck: [195, 250], arms: [[49, 220]] }, nour_point_side: { eyes: [[201, 137], [261, 143]], neck: [240, 250], arms: [[30, 420]] }
+};
+const fall = u => u >= 1 ? 0 : (1 - u * u) * (1 - u * u);
+function field(k, x, y, st) {
+  const r = RIG[k], im = IMG[k], H0 = im.height; let dx = 0, dy = 0;
+  const h = cl((H0 - y) / H0);
+  dx += st.sway * h * h;                                         // weight shift, feet planted
+  const hipY = H0 * .52, torso = cl(1 - Math.abs(y - (hipY + r.neck[1]) / 2) / ((hipY - r.neck[1]) * .9));
+  dx += (x - META[k].cx) * st.breathe * torso; dy -= st.breathe * 70 * h;
+  if (y < r.neck[1] + 40) {                                       // head turns around the neck
+    const w = cl((r.neck[1] + 40 - y) / 80), ang = st.headA * w, rx = x - r.neck[0], ry = y - r.neck[1];
+    dx += rx * Math.cos(ang) - ry * Math.sin(ang) - rx + st.look * w; dy += rx * Math.sin(ang) + ry * Math.cos(ang) - ry + st.nod * w;
+  }
+  for (const [ex, ey] of r.eyes) { const u = Math.hypot(x - ex, (y - ey) * 1.15) / 21; if (u < 1) dy += -(y - ey) * .9 * st.blink * fall(u); }
+  if (r.arms) for (const [ax, ay] of r.arms) { const u = Math.hypot(x - ax, y - ay) / 90; if (u < 1) { const f = fall(u); dx += Math.sin(st.t * 5.2 + ax) * 7 * f * st.arm; dy += Math.cos(st.t * 4.1 + ay) * 4 * f * st.arm; } }
+  return [dx, dy];
+}
+const MESH = {};
+function prepMesh(key) {
+  const img = IMG[key], cols = 18, rows = Math.round(18 * img.height / img.width * .55) + 10;
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const cg = cv.getContext('2d'); cg.drawImage(img, 0, 0);
+  const A = cg.getImageData(0, 0, img.width, img.height).data, cw = img.width / cols, rh = img.height / rows, live = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { let any = false; for (let y = Math.floor(j * rh); y < Math.min(img.height, (j + 1) * rh) && !any; y += 2) for (let x = Math.floor(i * cw); x < Math.min(img.width, (i + 1) * cw); x += 2) if (A[(y * img.width + x) * 4 + 3] > 8) { any = true; break; } if (any) live.push([i, j]); }
+  MESH[key] = { cols, rows, cw, rh, live };
+}
+function tri(img, s0, s1, s2, d0, d1, d2) {
+  const den = (s1[0] - s0[0]) * (s2[1] - s0[1]) - (s2[0] - s0[0]) * (s1[1] - s0[1]); if (!den) return;
+  const a = ((d1[0] - d0[0]) * (s2[1] - s0[1]) - (d2[0] - d0[0]) * (s1[1] - s0[1])) / den, b = ((d2[0] - d0[0]) * (s1[0] - s0[0]) - (d1[0] - d0[0]) * (s2[0] - s0[0])) / den;
+  const c = ((d1[1] - d0[1]) * (s2[1] - s0[1]) - (d2[1] - d0[1]) * (s1[1] - s0[1])) / den, d = ((d2[1] - d0[1]) * (s1[0] - s0[0]) - (d1[1] - d0[1]) * (s2[0] - s0[0])) / den;
+  const e = d0[0] - a * s0[0] - b * s0[1], f = d0[1] - c * s0[0] - d * s0[1];
+  const mx = (d0[0] + d1[0] + d2[0]) / 3, my = (d0[1] + d1[1] + d2[1]) / 3, ex = p => [p[0] + (p[0] - mx) * .04 + Math.sign(p[0] - mx) * .6, p[1] + (p[1] - my) * .04 + Math.sign(p[1] - my) * .6];
+  const q0 = ex(d0), q1 = ex(d1), q2 = ex(d2);
+  g.save(); g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.lineTo(q2[0], q2[1]); g.closePath(); g.clip(); g.transform(a, c, b, d, e, f); g.drawImage(img, 0, 0); g.restore();
+}
+function meshDraw(k, st) {
+  const M = MESH[k], cache = new Map(), V = (i, j) => { const kk = i * 1000 + j; let v = cache.get(kk); if (!v) { v = { s: [i * M.cw, j * M.rh] }; const [dx, dy] = field(k, v.s[0], v.s[1], st); v.d = [v.s[0] + dx, v.s[1] + dy]; cache.set(kk, v); } return v; };
+  for (const [i, j] of M.live) { const a = V(i, j), b = V(i + 1, j), c = V(i + 1, j + 1), d = V(i, j + 1); tri(IMG[k], a.s, b.s, c.s, a.d, b.d, c.d); tri(IMG[k], a.s, c.s, d.s, a.d, c.d, d.d); }
+}
+/* poses = [[start, end, key], ...]; o.look = head turn toward x (-1..1); each pose switch gets an anticipation squash and a follow-through settle */
+function person(name, x, y, h, t, ph, poses, alpha = 1, o = {}) {
+  for (const [a, b, k] of poses) {
+    const v = t >= b + .07 ? 0 : seg(t, a, a + .07); if (v <= 0) continue;   // the outgoing pose stays solid underneath while the new one fades in on top
+    const im = IMG[k], m = META[k], s = h / 900;
+    const since = t - a, settle = since < .7 ? Math.exp(-since * 7) * Math.sin(since * 22) : 0;   // springy settle after a switch
+    const sq = 1 + settle * .045, bp = (t + ph * 1.7) % 3.6, blink = bp < .07 ? bp / .07 : bp < .17 ? 1 - (bp - .07) / .1 : 0;
+    const st = { t, sway: Math.sin(t * 1.25 + ph) * 6 + Math.sin(t * .37 + ph) * 4, breathe: Math.sin(t * 2.3 + ph) * .014, headA: Math.sin(t * .9 + ph) * .045 + (o.tilt || 0),
+      look: (o.look || 0) * 6, nod: Math.sin(t * 1.9 + ph + .5) * 2.5, blink, arm: o.arm == null ? 1 : o.arm };
+    g.save(); g.globalAlpha = alpha * v; g.translate(x, y); g.scale(s / Math.sqrt(sq), s * sq); g.translate(-m.cx, -im.height);
+    if (RIG[k] && MESH[k]) meshDraw(k, st); else g.drawImage(im, 0, 0);
+    g.restore();
+  }
+}
+function textW(str, f) { g.font = f; return g.measureText(str).width; }
+/* rich chip: parts = [[text, color, strike?], ...] */
+function chip(parts, x, y, t0, t1, t, o = {}) {
+  const size = o.size || 44, bgc = o.bg || RED, pad = 26, p = seg(t, t0, t0 + .4), q = seg(t, t1 - .25, t1); if (p <= 0 || q >= 1) return;
+  const f = F(900, size), widths = parts.map(([s]) => textW(s, f)), gap = textW(' ', f), w = widths.reduce((a, b) => a + b, 0) + gap * (parts.length - 1) + pad * 2 + (o.icon ? size * 1.45 : 0), h = size * 1.55;
+  g.save(); g.translate(x, y); const sc = back(p) * (1 - q); g.scale(sc, sc); g.rotate(o.rot || 0);
+  g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 16; g.shadowOffsetY = 7; g.fillStyle = bgc; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 18); g.fill(); g.shadowColor = 'transparent';
+  g.font = f; g.textBaseline = 'middle'; g.textAlign = 'left'; let cx = -w / 2 + pad;
+  parts.forEach(([s, col, strike, st0], i) => {
+    g.fillStyle = col; g.fillText(s, cx, 3);
+    if (strike) { const sp = eOut(seg(t, st0, st0 + .35)); if (sp > 0) { g.strokeStyle = '#ff3b30'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - 4, 4); g.lineTo(cx - 4 + (widths[i] + 8) * sp, 4); g.stroke(); } }
+    cx += widths[i] + gap;
+  });
+  if (o.icon) { const ip = spring(seg(t, o.iconAt || t0 + .3, (o.iconAt || t0 + .3) + .6)); prop(o.icon, w / 2 - pad - size * .5, 2, size * 1.1, 1, 0, ip, false); }
+  g.restore();
+}
+function caption(str, t0, t1, t) {
+  const a = win(t, t0, t1, .25, .25); if (a <= 0) return;
+  g.save(); g.globalAlpha = a; const f = F(800, 30); g.font = f; const words = str.split(' '), lines = []; let cur = '';
+  for (const w of words) { const test = cur ? cur + ' ' + w : w; if (textW(test, f) > 560 && cur) { lines.push(cur); cur = w; } else cur = test; } lines.push(cur);
+  const lh = 40, bw = Math.max(...lines.map(l => textW(l, f))) + 56, bh = lines.length * lh + 30, by = 1150 - bh / 2 + (1 - a) * 18;
+  g.fillStyle = 'rgba(20,24,38,.82)'; g.beginPath(); g.roundRect(W / 2 - bw / 2, by, bw, bh, 22); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = f; lines.forEach((l, i) => g.fillText(l, W / 2, by + 15 + lh / 2 + i * lh + 2));
+  g.restore();
+}
+function bubble(str, x, y, tx, ty, t0, t1, t) {
+  const p = seg(t, t0, t0 + .35), q = seg(t, t1 - .2, t1); if (p <= 0 || q >= 1) return; const f = F(900, 40), w = textW(str, f) + 70, h = 86;
+  g.save(); g.translate(x, y); const s = back(p) * (1 - q); g.scale(s, s); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = '#fff';
+  g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 40); g.fill(); g.beginPath(); g.moveTo(-16, h / 2 - 4); g.lineTo(tx - x, ty - y); g.lineTo(16, h / 2 - 4); g.fill();
+  g.shadowColor = 'transparent'; g.fillStyle = INK; g.font = f; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, 0, 3); g.restore();
+}
+function star(x, y, r, rot) { g.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * .45 : r, a = rot - Math.PI / 2 + i * Math.PI / 5; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+function sparkle(x, y, t, t0, col = '#fff6c2') { const p = seg(t, t0, t0 + .6); if (p <= 0 || p >= 1) return; g.save(); g.globalAlpha = 1 - p; g.fillStyle = col; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, d = 24 + 80 * eOut(p); star(x + Math.cos(a) * d, y + Math.sin(a) * d, 11 * (1 - p), p * 4); g.fill(); } g.restore(); }
+function confetti(t, t0, cx = 360, cy = 600) {
+  const a = t - t0; if (a < 0 || a > 3.4) return; const cols = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#ffffff'];
+  for (let i = 0; i < 110; i++) { const vx = ((i * 37) % 200 - 100) * 3.2, vy = -(560 + (i * 61) % 420); const x = cx + ((i * 53) % 200 - 100) + vx * a, y = cy + vy * a + 700 * a * a; if (y > H + 20) continue; g.save(); g.translate(x, y); g.rotate(a * (4 + i % 5) + i); g.fillStyle = cols[i % 5]; g.globalAlpha = cl(3.4 - a); g.fillRect(-6, -3, 12, 7 + (i % 3) * 3); g.restore(); }
+}
+function wipe(t, at, col) {
+  const p = seg(t, at - .32, at + .32); if (p <= 0 || p >= 1) return; const y = lerp(-H * .35, H * 1.35, eIO(p));
+  g.save(); g.fillStyle = col; g.beginPath(); g.moveTo(0, y - 520); g.lineTo(W, y - 700); g.lineTo(W, y + 80); g.lineTo(0, y + 260); g.fill();
+  g.fillStyle = INK; g.beginPath(); g.moveTo(0, y + 260); g.lineTo(W, y + 80); g.lineTo(W, y + 110); g.lineTo(0, y + 290); g.fill(); g.restore();
+}
+function vignette(a = .38) { const vg = g.createRadialGradient(W / 2, H * .45, H * .3, W / 2, H * .5, H * .85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(10,6,0,${a})`); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
+function bar(x, base, w, h, col, label, rank, p, t) {
+  const hh = h * eOut(p); if (hh <= 1) return; g.save(); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 14; g.shadowOffsetY = 6; g.fillStyle = col; g.beginPath(); g.roundRect(x - w / 2, base - hh, w, hh, [14, 14, 0, 0]); g.fill();
+  g.shadowColor = 'transparent'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = F(900, 58); if (hh > 80) g.fillText(rank, x, base - hh + 52);
+  g.globalAlpha = cl(p * 2 - 1); g.font = F(900, 30); const lw = g.measureText(label).width + 30; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - lw / 2, base - hh - 56, lw, 44, 14); g.fill(); g.fillStyle = INK; g.fillText(label, x, base - hh - 32); g.restore();
+}
+function phone(x, y, p, t, tapAt) {
+  if (p <= 0) return; const w = 330, h = 600; g.save(); g.translate(x, y + (1 - eOut(p)) * 900); g.rotate(-.02);
+  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 30; g.shadowOffsetY = 14; g.fillStyle = '#1b1b22'; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 44); g.fill(); g.shadowColor = 'transparent';
+  g.fillStyle = '#fbf7f0'; g.beginPath(); g.roundRect(-w / 2 + 14, -h / 2 + 14, w - 28, h - 28, 32); g.fill();
+  g.fillStyle = '#1b1b22'; g.beginPath(); g.roundRect(-40, -h / 2 + 24, 80, 18, 9); g.fill();
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#8a8f99'; g.font = F(800, 18); g.fillText('Question 1 of 20', -w / 2 + 40, -h / 2 + 80);
+  g.fillStyle = '#e3ded3'; g.beginPath(); g.roundRect(-w / 2 + 40, -h / 2 + 100, w - 80, 8, 4); g.fill(); g.fillStyle = GRN; g.beginPath(); g.roundRect(-w / 2 + 40, -h / 2 + 100, (w - 80) * .05, 8, 4); g.fill();
+  g.fillStyle = INK; g.font = F(900, 40); g.fillText('afraid ____', -w / 2 + 40, -h / 2 + 170);
+  const opts = ['from', 'of', 'with', 'in'], tp = seg(t, tapAt, tapAt + .3);
+  opts.forEach((o, i) => {
+    const oy = -h / 2 + 250 + i * 78, right = i === 1 && tp > 0;
+    g.fillStyle = right ? '#e2f5e9' : '#efeae0'; g.beginPath(); g.roundRect(-w / 2 + 40, oy - 28, w - 80, 58, 14); g.fill();
+    if (right) { g.strokeStyle = GRN; g.lineWidth = 4; g.stroke(); }
+    g.fillStyle = right ? GRN : '#4a4f5c'; g.font = F(900, 28); g.fillText(o, -w / 2 + 64, oy + 2);
+    if (right) prop('p_check', w / 2 - 74, oy + 1, 40, 1, 0, spring(tp), false);
+  });
+  // tapping finger dot
+  const fp = seg(t, tapAt - .6, tapAt); if (fp > 0 && fp < 1 || win(t, tapAt, tapAt + .4, .01, .3) > 0) { const fx = lerp(120, 0, eOut(fp)), fy = lerp(300, -h / 2 + 250 + 78, eOut(fp)); g.globalAlpha = .55; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(fx, fy, 22 + 8 * Math.sin(seg(t, tapAt, tapAt + .3) * Math.PI), 0, 7); g.fill(); g.globalAlpha = 1; }
+  g.restore();
+}
+
+/* ---------- the reel, timed to the narration ---------- */
+const FY = 1010;
+function dust(t, n = 26, col = '255,240,200') { for (let i = 0; i < n; i++) { const x = (hash(i) * W + Math.sin(t * .3 + i) * 40 + t * 8 * (hash(i + 3) - .5)) % W, y = (hash(i + 7) * H - t * (10 + 20 * hash(i + 1))) % H, yy = y < 0 ? y + H : y, r = 2 + 4 * hash(i + 9); g.fillStyle = `rgba(${col},${.25 + .35 * Math.sin(t * 2 + i) ** 2})`; g.beginPath(); g.arc((x + W) % W, yy, r, 0, 7); g.fill(); } }
+function cam(t, a, b, z0, z1, dx0, dx1) { const p = eIO(seg(t, a, b)); return { z: lerp(z0, z1, p), dx: lerp(dx0, dx1, p) + Math.sin(t * .7) * 3, dy: Math.cos(t * .55) * 3 }; }
+function world(c, fn) { g.save(); g.translate(W / 2 + c.dx * 1.4, H / 2 + c.dy); g.scale(c.z, c.z); g.translate(-W / 2, -H / 2); fn(); g.restore(); }
+function draw(t) {
+  g.setTransform(S, 0, 0, S, 0, 0); g.clearRect(0, 0, W, H);
+  if (t < 7.1) {                                        /* 1 · afraid OF spiders  (0–2.3 / 2.8–6.7) */
+    const c = cam(t, 0, 7.1, 1.0, 1.12, 0, -20);
+    bg('bg_bedroom', 1.04 * c.z, c.dx * .5, c.dy, 1.5);
+    world(c, () => {
+      const d = spring(seg(t, .3, 1.2)), swing = Math.sin(t * 2.1) * 22 * d * Math.exp(-Math.max(0, t - 1.2) * .15), sx = 520 + swing, sy = lerp(-60, 560, d);
+      g.save(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.beginPath(); g.moveTo(520, 0); g.quadraticCurveTo(520 + swing * .4, sy * .5, sx, sy - 40); g.stroke(); g.restore();
+      prop('p_spider', sx, sy + Math.sin(t * 5) * 3, 140, 1, swing * .006 + Math.sin(t * 9) * .03);
+      const jump = t > .9 && t < 1.3 ? Math.sin(seg(t, .9, 1.3) * Math.PI) * 34 : 0, back_ = eOut(seg(t, .9, 1.3)) * -26 * (1 - seg(t, 2.6, 3.4));
+      shadow(240 + back_, FY, 95 - jump * .6);
+      person('nour', 240 + back_, FY - jump, 560, t, .3, [[-1, .95, 'nour_base'], [.95, 3.0, 'nour_surprise'], [3.0, 4.7, 'nour_think'], [4.7, 8, 'nour_cheer']], 1, { look: t < 3 ? .8 : 0 });
+    });
+    chip([['afraid', '#fff'], ['FROM', YEL, true, 3.1], ['spiders?', '#fff']], 360, 130, .3, 4.6, t);
+    chip([['afraid', '#fff'], ['OF', YEL], ['spiders', '#fff']], 360, 130, 4.5, 7.2, t, { icon: 'p_check', iconAt: 4.9 });
+    sparkle(480, 130, t, 4.9);
+    caption('Are you afraid from spiders?', .2, 2.5, t);
+    caption("Careful! In English, we're afraid of spiders.", 2.8, 6.8, t);
+    dust(t); vignette(.32);
+  } else if (t < 16.0) {                                /* 2 · one adjective, one partner (7.45–15.65) */
+    const c = cam(t, 7.1, 16, 1.08, 1.0, 10, -10);
+    bg('bg_library', 1.06 * c.z, c.dx * .5, c.dy, 5);
+    chip([['One adjective,', '#fff'], ['one partner', YEL]], 360, 130, 7.3, 16.2, t, { size: 40 });
+    // the rule first: adjective + preposition
+    const r = win(t, 8.2, 12.2, .4, .3);
+    if (r > 0) { g.save(); g.globalAlpha = r; [['adjective', 175, RED, '#fff'], ['+', 360, null, '#fff'], ['preposition', 545, '#fff', RED]].forEach(([w, x, bc, tc], i) => { const p = spring(seg(t, 8.2 + i * .35, 8.9 + i * .35)); g.save(); g.translate(x, 310); g.scale(p, p); if (bc) { const ww = textW(w, F(900, 36)) + 40; g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 14; g.shadowOffsetY = 6; g.fillStyle = bc; g.beginPath(); g.roundRect(-ww / 2, -36, ww, 72, 18); g.fill(); g.shadowColor = 'transparent'; } g.fillStyle = tc; g.font = F(900, bc ? 36 : 56); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(w, 0, 3); g.restore(); }); g.restore(); }
+    const pairs = [['afraid', 'of', 12.35], ['famous', 'for', 13.65], ['good', 'at', 14.75]];
+    pairs.forEach(([adj, pre, at], i) => {
+      const end = i < 2 ? pairs[i + 1][2] - .05 : 16.2, inP = eOut(seg(t, at - .25, at + .2)), snap = seg(t, at + .2, at + .4), out = seg(t, end - .25, end);
+      if (inP <= 0 || out >= 1) return; const gapX = lerp(40, 6, eOut(snap)), y = 310 - out * 50;
+      const wa = textW(adj, F(900, 52)) + 56, wp = textW(pre, F(900, 52)) + 56;
+      const ax = lerp(-300, 360 - (wa + wp + gapX) / 2 + wa / 2, inP), px = lerp(1020, 360 + (wa + wp + gapX) / 2 - wp / 2, inP);
+      g.save(); g.globalAlpha = 1 - out;
+      [[adj, ax, wa, RED, '#fff'], [pre, px, wp, '#fff', RED]].forEach(([s_, x, w, bc, tc]) => { g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 16; g.shadowOffsetY = 7; g.fillStyle = bc; g.beginPath(); g.roundRect(x - w / 2, y - 44, w, 88, 20); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = tc; g.font = F(900, 52); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s_, x, y + 3); });
+      g.restore(); sparkle(360, y, t, at + .38, YEL);
+    });
+    world(c, () => { shadow(360, FY, 95); person('nour', 360, FY, 560, t, .3, [[6.6, 11.9, 'nour_explain'], [11.9, 16.5, 'nour_point_up']], 1, { look: Math.sin(t * .8) * .6 }); });
+    caption('Many adjectives always use the same preposition. Learn them as a pair: afraid of, famous for, good at.', 7.4, 15.8, t);
+    dust(t, 20); vignette(.32);
+  } else if (t < 22.4) {                                /* 3 · interested IN (16.4–21.9) */
+    const c = cam(t, 16, 22.4, 1.0, 1.1, -16, 16);
+    bg('bg_desert_night', 1.03 * c.z, c.dx * .4, c.dy, 0);
+    for (let i = 0; i < 16; i++) { const tw = .5 + .5 * Math.sin(t * 3 + i * 1.7); g.save(); g.globalAlpha = .4 + .6 * tw; g.fillStyle = '#fff6c2'; star(60 + hash(i) * 600, 200 + hash(i + 5) * 380, 4 + 4 * tw, 0); g.fill(); g.restore(); }
+    const shoot = seg(t, 18.0, 18.8); if (shoot > 0 && shoot < 1) { g.save(); g.strokeStyle = `rgba(255,255,255,${1 - shoot})`; g.lineWidth = 3; g.beginPath(); g.moveTo(600 - shoot * 300, 220 + shoot * 120); g.lineTo(640 - shoot * 300, 200 + shoot * 120); g.stroke(); g.restore(); }
+    world(c, () => {
+      shadow(470, FY - 10, 90, .3); prop('p_telescope', 470, FY - 190, 380, 1, .05 + Math.sin(t * .8) * .02);
+      shadow(240, FY, 95); person('nour', 240, FY, 560, t, .8, [[15.6, 19.0, 'nour_point_up'], [19.0, 23, 'nour_think']], 1, { look: .5, tilt: -.03 });
+    });
+    chip([['interested', '#fff'], ['IN', YEL]], 360, 130, 16.6, 22.6, t, { icon: 'p_check', iconAt: 17.1 });
+    bubble('interested on?', 330, 390, 260, 455, 18.6, 20.4, t);
+    chip([['interested', INK], ['ON', '#c0392b', true, 20.9]], 360, 228, 20.3, 22.6, t, { bg: '#fff', size: 34, icon: 'p_cross', iconAt: 21.1 });
+    caption("Don't translate word for word. It's interested in, not interested on.", 16.4, 22.1, t);
+    vignette(.4);
+  } else if (t < 26.4) {                                /* 4 · good AT swimming (22.8–25.9) */
+    const c = cam(t, 22.4, 26.4, 1.08, 1.0, 12, -12);
+    bg('bg_red_sea', 1.03 * c.z, c.dx * .5, c.dy, 0);
+    world(c, () => {
+      prop('p_goggles', 500, 640 + Math.sin(t * 2.5) * 10, 220, spring(seg(t, 22.8, 23.5)), Math.sin(t * 2) * .08);
+      const j = t > 23.6 && t < 24.05 ? Math.sin(seg(t, 23.6, 24.05) * Math.PI) * 40 : 0;
+      shadow(260, FY, 95 - j * .6); person('nour', 260, FY - j, 560, t, 1.2, [[22, 23.6, 'nour_wave'], [23.6, 27, 'nour_cheer']]);
+    });
+    chip([['good', '#fff'], ['AT', YEL], ['swimming', '#fff']], 360, 130, 22.8, 26.6, t, { icon: 'p_check', iconAt: 23.3 });
+    chip([['not good', INK], ['IN', '#c0392b', true, 25.2]], 360, 228, 24.7, 26.6, t, { bg: '#fff', size: 34 });
+    caption('Nour is good at swimming. Not good in!', 22.7, 26.1, t);
+    dust(t, 14, '255,255,255'); vignette(.3);
+  } else if (t < 31.4) {                                /* 5 · married TO (26.7–29.0 / 29.5–30.9) */
+    const c = cam(t, 26.4, 31.4, 1.0, 1.08, 0, 0);
+    bg('bg_city_park', 1.04 * c.z, c.dx * .5, c.dy, 2);
+    world(c, () => {
+      prop('p_house', 380, 560, 400, spring(seg(t, 26.5, 27.3)));
+      prop('p_heart', 380, 360 + Math.sin(t * 3) * 8, 110, spring(seg(t, 27.6, 28.3)), 0, 1 + .07 * Math.sin(t * 6));
+      shadow(330, FY, 70); shadow(480, FY, 70);
+      // Salma and Karim stand on the same rig-free poses with breathing, and turn to each other
+      person('salma', 330, FY, 470, t, 2.1, [[26, 28.4, 'salma_wave'], [28.4, 32, 'salma_cheer']]);
+      person('karim', 480, FY, 490, t, 2.9, [[26, 28.6, 'karim_wave'], [28.6, 32, 'karim_cheer']]);
+      prop('p_helmet', 560, 610 + Math.sin(t * 2) * 5, 110, spring(seg(t, 28.1, 28.7)), -.15);
+      shadow(110, FY + 60, 55); person('nour', 110, FY + 60, 360, t, .3, [[26, 32, 'nour_point_side']], 1, { look: .6 });
+    });
+    chip([['married', '#fff'], ['TO', YEL]], 360, 130, 26.7, 31.6, t, { icon: 'p_check', iconAt: 27.3 });
+    chip([['never married', INK], ['WITH', '#c0392b', true, 30.2]], 360, 228, 29.5, 31.6, t, { bg: '#fff', size: 34 });
+    caption('Aunt Salma is married to an engineer. Never married with.', 26.7, 31.1, t);
+    vignette(.3);
+  } else if (t < 37.0) {                                /* 6 · did you know (31.75 / 32.9–36.7) */
+    const c = cam(t, 31.4, 37, 1.0, 1.06, 0, 0);
+    bg('bg_library', 1.08 * c.z, c.dx * .5, c.dy, 7);
+    chip([['Did you know?', INK]], 360, 130, 31.6, 37.2, t, { bg: '#fff', size: 42 });
+    world(c, () => {
+      const base = 900, p1 = seg(t, 33.0, 34.0), p2 = seg(t, 33.3, 34.2), p3 = seg(t, 33.6, 34.5);
+      bar(265, base, 140, 230, '#cdbfaa', 'WITH', '2', p2, t); bar(415, base, 140, 340, RED, 'OF', '1', p1, t); bar(565, base, 140, 170, '#e6dccb', 'ABOUT', '3', p3, t);
+      g.save(); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(180, base, 470, 10); g.restore();
+      prop('p_trophy', 415, 420 + Math.sin(t * 2.5) * 6, 150, spring(seg(t, 34.3, 35.0)), Math.sin(t * 2) * .05);
+      sparkle(415, 420, t, 34.5, YEL); confetti(t, 34.4, 415, 520);
+      const j = t > 34.4 && t < 34.85 ? Math.sin(seg(t, 34.4, 34.85) * Math.PI) * 34 : 0;
+      shadow(95, FY + 70, 50 - j * .4); person('nour', 95, FY + 70 - j, 330, t, .3, [[31, 34.4, 'nour_think'], [34.4, 38, 'nour_cheer']], 1, { look: .7 });
+    });
+    chip([['OF', YEL], ['is the champion!', '#fff']], 360, 232, 34.6, 37.2, t, { size: 38 });
+    caption('Did you know? Of is one of the most common prepositions after adjectives!', 31.7, 36.9, t);
+    vignette(.3);
+  } else {                                              /* 7 · take the quiz (37.2–40.7) */
+    const c = cam(t, 37, 41.2, 1.0, 1.05, 0, 0);
+    bg('bg_bedroom', 1.06 * c.z, c.dx * .5, c.dy, 6);
+    chip([['Take the quiz', '#fff'], ['→', YEL]], 360, 130, 37.2, 41.6, t, { size: 44 });
+    chip([['Save this video for later', INK]], 360, 222, 37.5, 41.6, t, { bg: '#fff', size: 28 });
+    world(c, () => {
+      phone(400, 640, seg(t, 37.4, 38.3), t, 38.9);
+      prop('p_cert', 590, 960, 200, spring(seg(t, 39.6, 40.3)), .12 + Math.sin(t * 2) * .03); sparkle(590, 960, t, 39.8, YEL);
+      shadow(130, FY + 60, 60); person('nour', 130, FY + 60, 380, t, .3, [[36.5, 39.6, 'nour_point_side'], [39.6, 42, 'nour_cheer']], 1, { look: .7 });
+    });
+    caption('Save this video, then take the quiz to get your certificate!', 37.2, 40.8, t);
+    dust(t, 16); vignette(.3);
+  }
+  wipe(t, 7.1, YEL); wipe(t, 16.0, '#8ecae6'); wipe(t, 22.4, '#ffb4a2'); wipe(t, 26.4, '#b5e48c'); wipe(t, 31.4, YEL); wipe(t, 37.0, '#cdb4db');
+  const f = Math.max(1 - seg(t, 0, .3), seg(t, 40.7, 41.2)); if (f > 0) { g.fillStyle = `rgba(0,0,0,${f})`; g.fillRect(0, 0, W, H); }
+}
+function events() {
+  return [['pop', 0.3], ['whoosh', 0.3], ['thud', 1.15], ['blip', 0.95], ['creak', 3.1], ['pop', 4.5], ['ding', 4.9],
+    ['whoosh', 6.8], ['pop', 7.3], ['pop', 8.2], ['pop', 8.55], ['pop', 8.9], ['whoosh', 12.1], ['tap', 12.6], ['whoosh', 13.4], ['tap', 13.85], ['whoosh', 14.5], ['tap', 14.95],
+    ['whoosh', 15.7], ['pop', 16.6], ['ding', 17.1], ['zoom', 18.0], ['pop', 18.6], ['pop', 20.3], ['creak', 20.9], ['blip', 21.1],
+    ['whoosh', 22.1], ['splash', 22.8], ['ding', 23.3], ['thud', 23.95], ['pop', 24.7], ['creak', 25.2],
+    ['whoosh', 26.1], ['pop', 26.7], ['ding', 27.3], ['pop', 27.6], ['pop', 28.1], ['pop', 29.5], ['creak', 30.2],
+    ['whoosh', 31.1], ['pop', 31.6], ['zoom', 33.0], ['ding', 34.3], ['splash', 34.4], ['pop', 34.6],
+    ['whoosh', 36.7], ['pop', 37.2], ['pop', 37.5], ['whoosh', 37.4], ['tap', 38.9], ['ding', 39.0], ['pop', 39.6], ['ding', 39.8]];
+}
+window.DUR = DUR; window.draw = draw; window.events = events;
+fetch('a/meta.json').then(r => r.json()).then(m => Object.assign(META, m))
+  .then(() => Promise.all([document.fonts.load(F(900, 40)), document.fonts.load(F(800, 40)), ...NAMES.map(load)]))
+  .then(() => { for (const k in RIG) prepMesh(k); window.READY = true; draw(0); });
+if (!navigator.webdriver) { const t0 = performance.now(); (function loop() { if (window.READY) draw(((performance.now() - t0) / 1000) % DUR); requestAnimationFrame(loop); })(); }
+</script></body></html>

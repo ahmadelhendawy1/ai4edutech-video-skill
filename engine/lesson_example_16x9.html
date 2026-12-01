@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ar"><head><meta charset="utf-8"><title>الماية بتغيّر شكلها – sample</title>
+<style>
+@font-face{font-family:Cairo;font-weight:700;src:url(a/cairo-arabic-700-normal.woff2) format('woff2')}
+@font-face{font-family:Cairo;font-weight:900;src:url(a/cairo-arabic-900-normal.woff2) format('woff2')}
+html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:auto}
+</style></head><body><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+/* One-minute sample lesson built only from the AI4EduTech Asset Library.
+   draw(t) is deterministic, so the renderer can ask for any frame. Design space is 1280x720, drawn at 1.5x. */
+const C = document.getElementById('c'), g = C.getContext('2d'), W = 1280, H = 720, S = 1.5, DUR = 88.716;
+const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => cl((t - a) / (b - a)), lerp = (a, b, p) => a + (b - a) * p;
+const eIO = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, eOut = p => 1 - Math.pow(1 - p, 3);
+const back = p => { const c = 2.0; p -= 1; return 1 + (c + 1) * p * p * p + c * p * p; };
+const spring = p => p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.exp(-6 * p) * Math.cos(12 * p);
+const fall = u => u >= 1 ? 0 : (1 - u * u) * (1 - u * u);
+const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const FONT = (w, s) => `${w} ${s}px Cairo, Tahoma, sans-serif`;
+const win = (t, a, b, fi = .3, fo = .3) => Math.min(seg(t, a, a + fi), 1 - seg(t, b - fo, b));   // 0..1 visibility window
+
+/* ---------- assets ---------- */
+const IMG = {}, META = {};
+const NAMES = ['bg_lab.jpg', 'bg_classroom.jpg', 'bg_nile_sunset.jpg', 'mona.png', 'omar.png', 'malak.png',
+  'mona_point_up.png', 'mona_explain.png', 'mona_surprise.png', 'mona_clap.png', 'omar_surprise.png', 'omar_cheer.png', 'omar_raise_hand.png', 'omar_think.png',
+  'malak_think.png', 'malak_cheer.png', 'malak_surprise.png', 'malak_raise_hand.png',
+  'mf_rest.png', 'mf_m.png', 'mf_ee.png', 'mf_oo.png', 'mf_eh.png', 'mf_ah.png', 'mf_blink.png',
+  'p_ice.png', 'p_drop.png', 'p_steam.png', 'p_sun.png', 'p_rain.png', 'p_cloud.png', 'p_thermo.png', 'p_lamp.png', 'p_cycle.png', 'p_beaker.png',
+  'p_ice1.png', 'p_ice2.png', 'p_ice3.png', 'p_boil1.png', 'p_boil2.png', 'p_boil3.png'];
+function load(n) { return new Promise(r => { const i = new Image(); i.onload = () => r(); i.src = 'a/' + n; IMG[n.replace(/\.(png|jpg)$/, '')] = i; }); }
+
+/* ---------- 2.5D puppet rig (picture-space points of the three rigged pictures) ---------- */
+const CH = {
+  mona: { feetY: 531, topY: 0, cx: 92, hipY: 290, neck: [89, 98], eyes: [[74, 46, 8], [102, 46, 8]], mouth: [89, 71, 12],
+    hands: [{ c: [162, 291], r: 42, m: t => [Math.sin(RT * 2.4) * 3, Math.cos(RT * 2.4) * 2] }, { c: [18, 291], r: 40, m: t => [0, 0] }] },
+  omar: { feetY: 528, topY: 0, cx: 85, hipY: 290, neck: [82, 126], eyes: [[64, 73, 9], [98, 73, 9]], mouth: [83, 103, 13],
+    hands: [{ c: [151, 333], r: 38, m: t => [Math.sin(RT * 3) * 3, 0] }, { c: [13, 333], r: 38, m: t => [0, 0] }] },
+  malak: { feetY: 540, topY: 0, cx: 90, hipY: 220, neck: [87, 118], eyes: [[68, 71, 9], [105, 71, 9]], mouth: [87, 96, 12],
+    hands: [{ c: [166, 310], r: 36, m: t => [0, Math.sin(RT * 2) * 2] }, { c: [14, 310], r: 36, m: t => [0, 0] }] }
+};
+function field(ch, x, y, s) {
+  let dx = 0, dy = 0;
+  const h = cl((ch.feetY - y) / (ch.feetY - ch.topY));
+  dx += s.sway * h * h;
+  const torso = cl(1 - Math.abs(y - (ch.hipY + ch.neck[1]) / 2) / ((ch.hipY - ch.neck[1]) * .9));
+  dx += (x - ch.cx) * s.breathe * torso; dy -= s.breathe * 60 * h;
+  if (y < ch.neck[1] + 30) {
+    const w = cl((ch.neck[1] + 30 - y) / 60), a = s.headA * w, rx = x - ch.neck[0], ry = y - ch.neck[1];
+    dx += rx * Math.cos(a) - ry * Math.sin(a) - rx; dy += rx * Math.sin(a) + ry * Math.cos(a) - ry + s.headBob * w;
+  }
+  for (const [ex, ey, er] of ch.eyes) { const u = Math.hypot(x - ex, (y - ey) * 1.2) / (er * 1.25); if (u < 1) dy += -(y - ey) * .88 * s.blink * fall(u); }
+  { const [mx, my, mr] = ch.mouth, u = Math.hypot(x - mx, y - my) / (mr * 1.7); if (u < 1 && y > my - 6) dy += (y - my + 6) * .55 * s.talk * fall(u); }
+  for (const hd of ch.hands) { const u = Math.hypot(x - hd.c[0], y - hd.c[1]) / hd.r; if (u < 1) { const [mx, my] = hd.m(s.t); const f = fall(u); dx += mx * f; dy += my * f; } }
+  return [dx, dy];
+}
+const MESH = {};
+function prepMesh(key) {
+  const img = IMG[key], cols = 22, rows = Math.round(22 * img.height / img.width);
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const cg = cv.getContext('2d'); cg.drawImage(img, 0, 0);
+  const A = cg.getImageData(0, 0, img.width, img.height).data, cw = img.width / cols, rh = img.height / rows, live = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { let any = false; for (let y = Math.floor(j * rh); y < Math.min(img.height, (j + 1) * rh) && !any; y += 2) for (let x = Math.floor(i * cw); x < Math.min(img.width, (i + 1) * cw); x += 2) if (A[(y * img.width + x) * 4 + 3] > 8) { any = true; break; } if (any) live.push([i, j]); }
+  MESH[key] = { cols, rows, cw, rh, live };
+}
+function tri(img, s0, s1, s2, d0, d1, d2) {
+  const den = (s1[0] - s0[0]) * (s2[1] - s0[1]) - (s2[0] - s0[0]) * (s1[1] - s0[1]); if (!den) return;
+  const a = ((d1[0] - d0[0]) * (s2[1] - s0[1]) - (d2[0] - d0[0]) * (s1[1] - s0[1])) / den;
+  const b = ((d2[0] - d0[0]) * (s1[0] - s0[0]) - (d1[0] - d0[0]) * (s2[0] - s0[0])) / den;
+  const c = ((d1[1] - d0[1]) * (s2[1] - s0[1]) - (d2[1] - d0[1]) * (s1[1] - s0[1])) / den;
+  const d = ((d2[1] - d0[1]) * (s1[0] - s0[0]) - (d1[1] - d0[1]) * (s2[0] - s0[0])) / den;
+  const e = d0[0] - a * s0[0] - b * s0[1], f = d0[1] - c * s0[0] - d * s0[1];
+  const mx = (d0[0] + d1[0] + d2[0]) / 3, my = (d0[1] + d1[1] + d2[1]) / 3, ex = p => [p[0] + (p[0] - mx) * .04 + Math.sign(p[0] - mx) * .6, p[1] + (p[1] - my) * .04 + Math.sign(p[1] - my) * .6];
+  const q0 = ex(d0), q1 = ex(d1), q2 = ex(d2);
+  g.save(); g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.lineTo(q2[0], q2[1]); g.closePath(); g.clip();
+  g.transform(a, c, b, d, e, f); g.drawImage(img, 0, 0); g.restore();
+}
+function puppet(key, fx, fy, k, st, alpha = 1, squash = 1) {
+  const ch = CH[key], M = MESH[key]; if (!M || alpha <= 0) return;
+  const sx = k / Math.sqrt(squash), sy = k * squash;
+  const P = (x, y) => { const [dx, dy] = field(ch, x, y, st); return [fx + (x + dx - ch.cx) * sx, fy + (y + dy - ch.feetY) * sy]; };
+  const cache = new Map(), V = (i, j) => { const kk = i * 1000 + j; let v = cache.get(kk); if (!v) { v = { s: [i * M.cw, j * M.rh] }; v.d = P(v.s[0], v.s[1]); cache.set(kk, v); } return v; };
+  g.save(); g.globalAlpha = alpha;
+  for (const [i, j] of M.live) { const a = V(i, j), b = V(i + 1, j), c = V(i + 1, j + 1), d = V(i, j + 1); tri(IMG[key], a.s, b.s, c.s, a.d, b.d, c.d); tri(IMG[key], a.s, c.s, d.s, a.d, c.d, d.d); }
+  g.restore();
+}
+function rigState(t, ph, talking) {
+  const bp = (t + ph * 1.7) % 3.3, blink = bp < .07 ? bp / .07 : bp < .16 ? 1 - (bp - .07) / .09 : 0;
+  return { t, sway: Math.sin(RT * 1.3 + ph) * 5, breathe: Math.sin(RT * 2.2 + ph) * .012, headA: Math.sin(RT * 1.05 + ph) * .035, headBob: Math.sin(RT * 2.2 + ph + .6) * 1.5, blink, talk: talking };
+}
+function talkAt(t, t0, t1) { if (t < t0 || t > t1) return 0; const p = t - t0; return cl((Math.abs(Math.sin(p * 12.7)) * .75 + Math.abs(Math.sin(p * 6.9 + 1)) * .45) * Math.min(1, (t1 - t) * 5, p * 5)); }
+
+/* a still pose picture, made alive with breathing and a gentle sway around the feet */
+function pose(key, fx, fy, k, t, ph, alpha) {
+  const im = IMG[key], m = META[key]; if (!im || alpha <= 0) return;
+  g.save(); g.globalAlpha = alpha; g.translate(fx, fy); g.rotate(Math.sin(RT * 1.3 + ph) * .012);
+  const br = 1 + Math.sin(RT * 2.2 + ph) * .008; g.scale(k / br * (1 + (br - 1) * .3), k * br);
+  g.drawImage(im, -m.cx, -im.height); g.restore();
+}
+/* an actor = rigged puppet most of the time, switching to pose pictures in their windows (with a small pop) */
+function actor(name, fx, fy, k, t, ph, talk, poses = [], alpha = 1, squash = 1) {
+  talk = envAt(name, RT) * .95;
+  let pk = null, pa = 0;
+  for (const [a, b, key] of poses) { const v = win(t, a, b, .14, .14); if (v > pa) { pa = v; pk = key; } }
+  const pop = pk ? 1 + .05 * Math.sin(seg(t, poses.find(p => p[2] === pk)[0], poses.find(p => p[2] === pk)[0] + .25) * Math.PI) : 1;
+  if (pa < 1) puppet(name, fx, fy, k, rigState(RT, ph, talk), alpha * (1 - pa), squash);
+  if (pk) pose(pk, fx, fy, k * pop, RT, ph, alpha * pa);
+}
+
+/* ---------- drawing helpers ---------- */
+function bg(key, t, z = 1, dx = 0, dy = 0, blur = 0) {
+  g.save(); if (blur) g.filter = `blur(${blur}px)`; g.translate(W / 2 + dx, H / 2 + dy); g.scale(z, z); g.drawImage(IMG[key], -W / 2 - 20, -H / 2 - 12, W + 40, H + 24); g.restore();
+}
+function prop(key, x, y, size, alpha = 1, rot = 0, sc = 1, glow = 0) {
+  const im = IMG[key]; if (!im || alpha <= 0) return; const s = size / Math.max(im.width, im.height) * sc;
+  g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(rot);
+  if (glow) { g.shadowColor = `rgba(255,220,120,${glow})`; g.shadowBlur = 40; }
+  else { g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 18; g.shadowOffsetY = 10; }
+  g.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); g.restore();
+}
+function shadow(x, y, w, a) { g.save(); g.globalAlpha = a; g.fillStyle = '#000'; g.filter = 'blur(5px)'; g.beginPath(); g.ellipse(x, y + 3, w, 13, 0, 0, 7); g.fill(); g.restore(); }
+function hop(t, t0, dur, h) { const p = seg(t, t0, t0 + dur); return p > 0 && p < 1 ? Math.sin(p * Math.PI) * h : 0; }
+function bubble(str, x, y, tx, ty, t0, t1, t, col = '#fff') {
+  const p = seg(t, t0, t0 + .35), q = seg(t, t1, t1 + .25); if (p <= 0 || q >= 1) return;
+  const words = str.split(' '), shown = Math.ceil(words.length * seg(t, t0 + .2, t0 + .2 + words.length * .16)), txt = words.slice(0, Math.max(1, shown)).join(' ');
+  g.save(); g.font = FONT(900, 36); g.direction = 'rtl'; const w = g.measureText(str).width + 70, h = 82;
+  g.translate(x, y); const s = back(p) * (1 - q); g.scale(s, s); g.rotate(-.025);
+  g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 18; g.shadowOffsetY = 6;
+  g.fillStyle = col; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 40); g.fill();
+  g.beginPath(); g.moveTo(-18, h / 2 - 4); g.lineTo(tx - x, ty - y); g.lineTo(18, h / 2 - 4); g.fill();
+  g.shadowColor = 'transparent'; g.strokeStyle = '#2b2b38'; g.lineWidth = 4; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 40); g.stroke();
+  g.fillStyle = '#1f2a44'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(txt, w / 2 - 35, 4);
+  g.restore();
+}
+function label(str, x, y, t0, t1, t, col = '#e76f51', size = 40) {
+  const p = seg(t, t0, t0 + .35), q = seg(t, t1 - .25, t1); if (p <= 0 || q >= 1) return;
+  g.save(); g.translate(x, y); const s = back(p) * (1 - q); g.scale(s, s); g.rotate(-.03 + Math.sin(RT * 2) * .01);
+  g.font = FONT(900, size); g.direction = 'rtl'; const w = g.measureText(str).width + 50, h = size * 1.7;
+  g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 14; g.shadowOffsetY = 6; g.fillStyle = col; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, h / 2); g.fill();
+  g.shadowColor = 'transparent'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, 0, 3); g.restore();
+}
+function caption(str, t0, t1, t) {     // lower-third subtitle bar
+  const a = win(t, t0, t1, .25, .25); if (a <= 0) return;
+  g.save(); g.globalAlpha = a; g.font = FONT(700, 34); g.direction = 'rtl'; const w = g.measureText(str).width + 80;
+  g.fillStyle = 'rgba(15,23,42,.78)'; g.beginPath(); g.roundRect(W / 2 - w / 2, 628 + (1 - a) * 20, w, 64, 32); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, W / 2, 662 + (1 - a) * 20); g.restore();
+}
+function star(x, y, r, rot) { g.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * .45 : r, a = rot - Math.PI / 2 + i * Math.PI / 5; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+function title(str, y, t0, t1, t, size = 80) {
+  const ws = str.split(' '); g.save(); g.font = FONT(900, size); g.direction = 'rtl'; g.textBaseline = 'middle';
+  const sp = 22, wd = ws.map(w => g.measureText(w).width), tot = wd.reduce((a, b) => a + b, 0) + sp * (ws.length - 1); let cx = W / 2 + tot / 2;
+  const q = seg(t, t1 - .35, t1); if (q >= 1) { g.restore(); return; }
+  ws.forEach((w, i) => { const p = seg(t, t0 + i * .14, t0 + i * .14 + .5); if (p > 0) { g.save(); g.translate(cx - wd[i] / 2, y + (1 - eOut(p)) * 60 - q * 40); const s = back(p); g.scale(s, s); g.globalAlpha = cl(p * 3) * (1 - q); g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#1d3557'; g.textAlign = 'center'; g.strokeText(w, 0, 0); g.fillStyle = i % 2 ? '#ffd166' : '#ffffff'; g.fillText(w, 0, 0); g.restore(); } cx -= wd[i] + sp; });
+  for (let i = 0; i < 7; i++) { const p = seg(t, t0 + .5 + i * .06, t0 + 1.2 + i * .06); if (p <= 0) continue; const a = -Math.PI / 2 + (i - 3) * .45, d = 200 + 140 * eOut(p); g.globalAlpha = (1 - p * .6) * (1 - q); g.fillStyle = '#ffd166'; star(W / 2 + Math.cos(a) * d * 1.6, y + Math.sin(a) * d * .35, 16 * (1 - p * .4), p * 3); g.fill(); }
+  g.restore();
+}
+function confetti(t, t0) {
+  const a = t - t0; if (a < 0 || a > 3.2) return; const cols = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#ffffff'];
+  for (let i = 0; i < 90; i++) { const x0 = 640 + ((i * 53) % 400 - 200), vx = ((i * 37) % 200 - 100) * 3.4, vy = -(520 + (i * 61) % 380); const x = x0 + vx * a, y = 420 + vy * a + 620 * a * a; if (y > 760) continue; g.save(); g.translate(x, y); g.rotate(a * (4 + i % 5) + i); g.fillStyle = cols[i % 5]; g.globalAlpha = cl(3.2 - a); g.fillRect(-6, -3, 12, 6 + (i % 3) * 3); g.restore(); }
+}
+function arrow(x0, y0, x1, y1, t0, t, col = '#ffffff') {
+  const p = eOut(seg(t, t0, t0 + .5)); if (p <= 0) return; const x = lerp(x0, x1, p), y = lerp(y0, y1, p), a = Math.atan2(y1 - y0, x1 - x0);
+  g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 10; g.lineCap = 'round'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 10;
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(10, 0); g.lineTo(-16, -16); g.lineTo(-16, 16); g.fill(); g.restore();
+}
+function steamPuffs(x, y, t, t0, n = 14, spread = 60, alpha = 1) {
+  if (t < t0) return;
+  for (let i = 0; i < n; i++) {
+    const life = 2.2, ph = ((RT - t0) + i * life / n) % life, p = ph / life; if (t - t0 < i * life / n) continue;
+    const px = x + Math.sin(i * 2.1 + t * 1.5) * spread * p + (hash(i) - .5) * 30, py = y - p * 220, r = 14 + p * 40;
+    const rg = g.createRadialGradient(px, py, 0, px, py, r); rg.addColorStop(0, `rgba(255,255,255,${.55 * (1 - p) * alpha})`); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
+  }
+}
+function rain(x0, x1, y0, y1, t, a) {
+  if (a <= 0) return; g.save(); g.strokeStyle = `rgba(180,220,255,${.8 * a})`; g.lineWidth = 3; g.lineCap = 'round';
+  for (let i = 0; i < 60; i++) { const x = x0 + hash(i) * (x1 - x0), sp = 380 + hash(i + 9) * 200, y = y0 + ((RT * sp + hash(i + 3) * 400) % (y1 - y0)); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 4, y + 18); g.stroke(); }
+  g.restore();
+}
+function sparkle(x, y, t, t0) { const p = seg(t, t0, t0 + .6); if (p <= 0 || p >= 1) return; g.save(); g.globalAlpha = 1 - p; g.fillStyle = '#fff6c2'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, d = 20 + 70 * eOut(p); star(x + Math.cos(a) * d, y + Math.sin(a) * d, 10 * (1 - p), p * 4); g.fill(); } g.restore(); }
+function vignette(a = .42) { const vg = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(10,5,0,${a})`); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
+function wipe(t, at, col = '#ffd166') {      // diagonal swipe that hides a cut at `at`
+  const p = seg(t, at - .35, at + .35); if (p <= 0 || p >= 1) return;
+  const x = lerp(-W * .4, W * 1.4, eIO(p)); g.save(); g.fillStyle = col; g.beginPath(); g.moveTo(x - 500, 0); g.lineTo(x + 260, 0); g.lineTo(x + 60, H); g.lineTo(x - 700, H); g.fill();
+  g.fillStyle = '#1d3557'; g.beginPath(); g.moveTo(x + 260, 0); g.lineTo(x + 300, 0); g.lineTo(x + 100, H); g.lineTo(x + 60, H); g.fill(); g.restore();
+}
+
+/* Mona close-up: one base face; the mouth patch follows the loudness of the real voice */
+let ENV = { mona: [], omar: [], malak: [] };
+const envAt = (n, T) => (ENV[n] && ENV[n][Math.round(T * 30)]) || 0;
+function monaFace(x, y, h, T) {
+  const KEYS = ['mf_rest', 'mf_m', 'mf_eh', 'mf_ee', 'mf_oo', 'mf_ah'];
+  const vis = ENV.vis_mona || [], i = Math.round(T * 30), v = vis[i] || 0;
+  let key = KEYS[v];
+  let recent = 0; for (let k = 0; k <= 12; k++) recent = Math.max(recent, vis[i - k] || 0);
+  if (recent === 0) { const bp = (T + .7) % 3.4; if (bp < .13) key = 'mf_blink'; }
+  const im = IMG[key], s = h / im.height;
+  g.save(); g.translate(x, y); g.rotate(Math.sin(T * 1.1) * .01); const br = 1 + Math.sin(T * 2.2) * .005;
+  g.drawImage(im, -im.width * s / 2, -im.height * s * br, im.width * s, im.height * s * br); g.restore();
+}
+
+/* ---------- the film ---------- */
+const FY = 690;
+function drawOld(t) {
+  g.setTransform(S, 0, 0, S, 0, 0); g.clearRect(0, 0, W, H);
+  const camX = Math.sin(RT * .45) * 6, camY = Math.cos(RT * .5) * 4;
+
+  if (t < 7) {                               /* 1 · opening in the classroom */
+    const z = lerp(1.12, 1, eIO(seg(t, 0, 5)));
+    bg('bg_classroom', t, z, camX * .5, camY * .5, 1.5);
+    // floating hero props behind the title
+    [['p_ice', 260, 230, .2], ['p_drop', 640, 200, .5], ['p_steam', 1020, 230, .8]].forEach(([k, x, y, d], i) => {
+      const p = spring(seg(t, .4 + d, 1.4 + d)), q = seg(t, 3.6, 4.2); prop(k, x, y + Math.sin(RT * 2 + i) * 10 + (1 - p) * 80, 170, p * (1 - q), Math.sin(RT + i) * .06, p);
+    });
+    title('الماية بتغيّر شكلها!', 400, 1.2, 4.0, t, 86);
+    const mIn = spring(seg(t, 3.6, 4.6));
+    if (t > 3.6) { shadow(900, FY, 90, .3 * mIn); actor('mona', 900, FY + (1 - mIn) * 600, .98, t, .4, talkAt(t, 4.6, 6.6) * .9); }
+    const oP = eOut(seg(t, 4.0, 4.8)), lP = eOut(seg(t, 4.2, 5.0));
+    if (oP > 0) { shadow(lerp(-150, 330, oP), FY, 66, .3); actor('omar', lerp(-150, 330, oP), FY - hop(t, 4.5, .35, 30), .72, t, 1.4, 0); }
+    if (lP > 0) { shadow(lerp(-250, 180, lP), FY, 66, .3); actor('malak', lerp(-250, 180, lP), FY - hop(t, 4.7, .35, 26), .72, t, 3.1, 0); }
+    bubble('النهارده هنعرف سرّ الماية!', 900, 150, 900, 230, 4.6, 6.7, t);
+    vignette(.35);
+  } else if (t < 16) {                       /* 2 · Mona close-up, three states */
+    const z = 1 + .03 * seg(t, 7, 16);
+    bg('bg_classroom', t, 1.35 * z, 120 + camX, 40 + camY, 7);
+    monaFace(860, 735, 610 * z, RT);
+    const items = [['p_ice', 'صلب', '#3a86ff', 10.3], ['p_drop', 'سائل', '#06a77d', 11.4], ['p_steam', 'غاز', '#8338ec', 12.5]];
+    items.forEach(([k, w, col, at], i) => {
+      const p = spring(seg(t, at, at + .7)), x = 180 + i * 0, y = 150 + i * 165;
+      prop(k, 200, y + Math.sin(RT * 2 + i) * 6, 130, cl(p * 2) * (1 - seg(t, 15.5, 15.9)), 0, p);
+      label(w, 360, y, at + .2, 15.9, t, col, 40);
+    });
+    caption('الماية ليها ٣ حالات: صلبة، سائلة، وغازية', 7.6, 15.6, t);
+    vignette(.3);
+  } else if (t < 29) {                       /* 3 · lab: ice melts */
+    const z = 1 + .05 * eIO(seg(t, 16, 28));
+    bg('bg_lab', t, z, camX * .6, camY * .6, 1.5);
+    g.save(); g.translate(W / 2 + camX, H / 2 + camY); g.scale(z, z); g.translate(-W / 2, -H / 2);
+    // sun glides in and heats the ice
+    const sp = eOut(seg(t, 17.2, 18.6)); prop('p_sun', lerp(820, 640, sp), lerp(-80, 140, sp), 180, sp, RT * .2, 1, .6 + .3 * Math.sin(RT * 4));
+    const m1 = seg(t, 19.5, 21.5), m2 = seg(t, 22.0, 24.0), ix = 640, iy = 420;
+    shadow(ix, iy + 105, 120, .25);
+    prop('p_ice1', ix, iy, 240, 1 - m1, 0, 1 + Math.sin(RT * 3) * .01);
+    prop('p_ice2', ix, iy, 240, m1 * (1 - m2));
+    prop('p_ice3', ix, iy, 240, m2);
+    for (let i = 0; i < 3; i++) { const a = seg(t, 18.8 + i * .25, 19.3 + i * .25) * (1 - seg(t, 24.5, 25)); if (a > 0) { g.save(); g.globalAlpha = a; g.strokeStyle = '#ffb703'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); const x = 580 + i * 60; for (let y = 0; y < 60; y += 4) g.lineTo(x + Math.sin(y * .2 + t * 8) * 6, 240 + y); g.stroke(); g.restore(); } }
+    prop('p_thermo', 850, 360, 170, spring(seg(t, 19.0, 19.7)) * (1 - seg(t, 28.4, 28.9)), Math.sin(RT * 3) * .05);
+    label('صلب', 640, 560, 18.0, 21.8, t, '#3a86ff'); label('سائل', 640, 560, 23.8, 28.8, t, '#06a77d');
+    label('انصهار', 640, 255, 21.6, 25.6, t, '#e76f51', 34);
+    sparkle(640, 420, t, 23.9);
+    // characters
+    shadow(1080, FY, 90, .3); actor('mona', 1080, FY, .98, t, .4, talkAt(t, 25.4, 28.2) * .9, [[25.2, 28.6, 'mona_explain']]);
+    shadow(260, FY, 66, .3); actor('omar', 260, FY - hop(t, 22.6, .35, 30), .72, t, 1.4, talkAt(t, 22.8, 24.6) * .9, [[22.5, 25.0, 'omar_surprise']]);
+    shadow(110, FY, 66, .3); actor('malak', 110, FY, .72, t, 3.1, 0, [[19.0, 22.5, 'malak_think']]);
+    g.restore();
+    bubble('التلج ساح!', 330, 230, 280, 330, 22.8, 24.9, t, '#fff7d6');
+    bubble('الحرارة بتحوّل الصلب لسائل', 900, 140, 1050, 220, 25.4, 28.5, t);
+    vignette(.38);
+  } else if (t < 41) {                       /* 4 · lab: water boils, steam rises */
+    const z = 1.04 + .04 * eIO(seg(t, 29, 40));
+    bg('bg_lab', t, z, -30 + camX * .6, camY * .6, 2);
+    g.save(); g.translate(W / 2 + camX, H / 2 + camY); g.scale(z, z); g.translate(-W / 2, -H / 2);
+    const bx = 600, by = 400, b1 = seg(t, 31.0, 32.5), b2 = seg(t, 33.0, 34.5);
+    prop('p_lamp', bx, by + 160, 170, 1);
+    prop('p_boil1', bx, by, 260, 1 - b1); prop('p_boil2', bx, by, 260, b1 * (1 - b2)); prop('p_boil3', bx, by, 260, b2);
+    steamPuffs(bx, by - 100, t, 32.4, 16, 70, cl(seg(t, 32.4, 33.5) + b2));
+    const st = spring(seg(t, 35.0, 36.0)); prop('p_steam', bx + 40, 130 + Math.sin(RT * 1.5) * 8, 200, st * .95, 0, st);
+    label('سائل', bx, 600, 29.6, 33.6, t, '#06a77d'); label('غاز', bx + 40, 250, 35.4, 40.8, t, '#8338ec'); label('تبخّر', 870, 170, 34.0, 40.6, t, '#e76f51', 34);
+    arrow(bx + 120, 300, bx + 120, 190, 34.2, t, '#ffffff');
+    shadow(1080, FY, 90, .3); actor('mona', 1080, FY, .98, t, .4, talkAt(t, 37.2, 40.2) * .9, [[36.8, 40.6, 'mona_point_up']]);
+    shadow(240, FY, 66, .3); actor('malak', 240, FY - hop(t, 34.6, .35, 28), .72, t, 3.1, talkAt(t, 34.8, 36.6) * .9, [[34.4, 37.0, 'malak_surprise']]);
+    shadow(100, FY, 66, .3); actor('omar', 100, FY, .72, t, 1.4, 0, [[30.0, 33.0, 'omar_think']]);
+    g.restore();
+    bubble('الماية طارت!', 300, 240, 250, 330, 34.8, 36.9, t, '#e8f7ee');
+    bubble('ده اسمه بخار الماية', 900, 150, 1050, 220, 37.2, 40.4, t);
+    vignette(.38);
+  } else if (t < 52) {                       /* 5 · the water cycle by the Nile */
+    const z = 1.02 + .05 * eIO(seg(t, 41, 52));
+    bg('bg_nile_sunset', t, z, camX, camY, 0);
+    const sp = eOut(seg(t, 41.4, 42.6)); prop('p_sun', lerp(-60, 170, sp), 120, 170, sp, RT * .15, 1, .7);
+    // evaporation from the river
+    for (let k = 0; k < 4; k++) steamPuffs(420 + k * 140, 560, t, 42.4 + k * .2, 8, 30, 1 - seg(t, 47, 48));
+    const cl1 = spring(seg(t, 44.2, 45.4)), cr = seg(t, 46.6, 47.6);
+    prop('p_cloud', 760, 150, 320, cl1 * (1 - cr), 0, cl1);
+    prop('p_rain', 760, 165, 330, cr);
+    rain(640, 900, 260, 600, t, seg(t, 47.4, 48));
+    label('١. تبخّر', 520, 460, 42.8, 51.6, t, '#e76f51', 32);
+    label('٢. تكثّف', 1010, 120, 45.0, 51.6, t, '#3a86ff', 32);
+    label('٣. أمطار', 1010, 420, 47.8, 51.6, t, '#06a77d', 32);
+    caption('الشمس بتبخّر الماية… البخار يتجمّع سحاب… والسحاب يمطر', 42.6, 51.7, t);
+    actor('omar', 120, 720, .62, t, 1.4, 0, [[48.5, 51.8, 'omar_raise_hand']], seg(t, 42, 42.8));
+    vignette(.35);
+  } else {                                   /* 6 · recap and goodbye */
+    bg('bg_classroom', t, 1.04, camX * .5, camY * .5, 3);
+    const cards = [['p_ice', 'صلب', '#3a86ff'], ['p_drop', 'سائل', '#06a77d'], ['p_steam', 'غاز', '#8338ec']];
+    cards.forEach(([k, w, col], i) => {
+      const p = spring(seg(t, [52.40, 54.02, 55.75][i] - .15, [52.40, 54.02, 55.75][i] + .75)); if (p <= 0) return; const x = 1040 - i * 260, y = 210 + Math.sin(RT * 2 + i) * 6;
+      g.save(); g.translate(x, y); g.scale(p, p); g.rotate((i - 1) * .04); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 20; g.shadowOffsetY = 8; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-110, -130, 220, 260, 28); g.fill();
+      g.shadowColor = 'transparent'; g.lineWidth = 7; g.strokeStyle = col; g.stroke(); g.restore();
+      prop(k, x, y - 30, 140 * p, 1); label(w, x, y + 88, [52.40, 54.02, 55.75][i] + .1, 64.27, t, col, 34);
+      if (i < 2) arrow(x - 125, y, x - 135, y, [54.02, 55.75][i] - .4, t, '#1d3557');
+    });
+    shadow(1110, FY, 80, .3); actor('mona', 1130, FY + 20, .86, t, .4, talkAt(t, 55.0, 57.0) * .9, [[60.47, 64.87, 'mona_clap']]);
+    shadow(330, FY, 60, .3); actor('omar', 330, FY + 30 - hop(t, 60.67, .4, 40), .66, t, 1.4, 0, [[60.47, 64.87, 'omar_cheer']]);
+    shadow(150, FY, 60, .3); actor('malak', 150, FY + 30 - hop(t, 60.82, .4, 36), .66, t, 3.1, 0, [[60.57, 64.87, 'malak_cheer']]);
+    bubble('شاطرين! كده عرفنا سرّ الماية', 760, 470, 1060, 520, 56.93, 60.97, t);
+    confetti(t, 60.67);
+    const e = 0; if (e > 0) { g.save(); g.globalAlpha = e; g.font = FONT(900, 44); g.fillStyle = '#fff'; g.strokeStyle = '#1d3557'; g.lineWidth = 10; g.lineJoin = 'round'; g.textAlign = 'center'; g.strokeText('AI4EduTech', W / 2, 62); g.fillText('AI4EduTech', W / 2, 62); g.restore(); }
+    vignette(.32);
+  }
+  wipe(t, 7, '#ffd166'); wipe(t, 16, '#8ecae6'); wipe(t, 29, '#ffb4a2'); wipe(t, 41, '#b5e48c'); wipe(t, 52, '#ffd166');
+  const f = Math.max(1 - seg(t, 0, .5), seg(t, 64.17, 64.87)); if (f > 0) { g.fillStyle = `rgba(0,0,0,${f})`; g.fillRect(0, 0, W, H); }
+}
+function events() {
+  return [['whoosh', 1.0], ['pop', 1.5], ['pop', 1.8], ['pop', 2.1], ['ding', 1.3], ['whoosh', 3.6], ['thud', 4.8], ['thud', 5.0], ['pop', 4.6],
+    ['whoosh', 6.7], ['pop', 10.3], ['pop', 11.4], ['pop', 12.5],
+    ['whoosh', 15.7], ['zoom', 17.2], ['creak', 19.6], ['blip', 21.6], ['pop', 22.6], ['thud', 22.95], ['ding', 23.9], ['pop', 25.4],
+    ['whoosh', 28.7], ['splash', 32.4], ['blip', 34.0], ['pop', 34.8], ['thud', 34.95], ['zoom', 35.0], ['pop', 37.2],
+    ['whoosh', 40.7], ['zoom', 41.4], ['whoosh', 42.6], ['pop', 44.3], ['splash', 47.4], ['blip', 45.0], ['blip', 47.8],
+    ['whoosh', 51.7], ['pop', 52.4], ['pop', 52.75], ['pop', 53.1], ['ding', 55.0], ['splash', 55.2], ['thud', 55.7], ['thud', 55.9]];
+}
+let RT = 0; const HOLDS = [[5.5, 0.146], [8.1, 1.311], [11.05, 1.728], [12.15, 1.994], [13.25, 1.364], [14.0, 0.857], [18.7, 2.684], [26.3, 4.233], [30.3, 1.547], [38.1, 2.102], [43.5, 3.102], [45.5, 2.78]];
+function inv(T) { let t = T; for (const [p, e] of HOLDS) { if (t <= p) break; t = Math.max(p, t - e); } return t; }
+function draw(T) { RT = T; drawOld(inv(T)); }
+window.DUR = DUR; window.draw = draw; window.events = events;
+fetch('a/meta.json').then(r => r.json()).then(m => Object.assign(META, m)).then(() => fetch('a/env.json')).then(r => r.json()).then(e => { ENV = e; })
+  .then(() => Promise.all([document.fonts.load(FONT(900, 40)), document.fonts.load(FONT(700, 40)), ...NAMES.map(load)]))
+  .then(() => { for (const k in CH) prepMesh(k); window.READY = true; draw(0); });
+if (!navigator.webdriver) { const t0 = performance.now(); (function loop() { if (window.READY) draw(((performance.now() - t0) / 1000) % DUR); requestAnimationFrame(loop); })(); }
+</script></body></html>
