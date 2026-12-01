@@ -10,29 +10,23 @@ Usage
   python library.py fetch characters/3d/nour/wave.png objects/food/red-apple.png --out assets/
 
 Environment
-  AI4E_LIBRARY   index location: a local folder or file, or a URL (default: GitHub, then Hugging Face)
-  AI4E_SOURCE    'github' (default: GitHub first, Hugging Face if GitHub fails) or 'hf' (Hugging Face first)
-  HF_TOKEN       optional free Hugging Face token (higher download limits)
-
-GitHub comes first because Claude's default network settings allow github.com (and raw.githubusercontent.com)
-but not huggingface.co. Both hold the same files at the same paths.
+  AI4E_LIBRARY   index location: a local folder or file, or a URL (default: the GitHub library)
   AI4E_CACHE     cache folder (default ~/.cache/ai4e-library)
+
+The library lives on GitHub: https://github.com/ahmadelhendawy1/ai4edutech-asset-library
+Files download from raw.githubusercontent.com, which Claude's default network settings allow.
+Only the files a video needs are downloaded; never clone the whole library (about 1.4 GB).
 """
 import argparse, json, os, sys, time, urllib.error, urllib.request, shutil
 
-GITHUB = 'https://raw.githubusercontent.com/ahmadelhendawy1/ai4edutech-asset-library/main/'
-HF = 'https://huggingface.co/datasets/Ahmadelhendawy/ai4edutech-asset-library/resolve/main/'
-BASES = [HF, GITHUB] if os.environ.get('AI4E_SOURCE', 'github').lower() == 'hf' else [GITHUB, HF]
+BASE = 'https://raw.githubusercontent.com/ahmadelhendawy1/ai4edutech-asset-library/main/'
 CACHE = os.path.expanduser(os.environ.get('AI4E_CACHE', '~/.cache/ai4e-library'))
 
 
 def _get(url, tries=6):
-    """download one URL; waits and retries when the host says 'too many requests' (429) or has a passing error"""
+    """download one URL; waits and retries when GitHub says 'too many requests' (429) or has a passing error"""
     for n in range(tries):
         req = urllib.request.Request(url, headers={'User-Agent': 'ai4e-library/1.0'})
-        tok = os.environ.get('HF_TOKEN')
-        if tok and 'huggingface.co' in url:
-            req.add_header('Authorization', f'Bearer {tok}')
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 return r.read()
@@ -40,20 +34,9 @@ def _get(url, tries=6):
             if e.code not in (429, 500, 502, 503, 504) or n == tries - 1: raise
             wait = e.headers.get('Retry-After')
             time.sleep(min(60, float(wait) if wait and wait.isdigit() else 2 ** n + 1))
-        except (urllib.error.URLError, TimeoutError) as e:
-            if 'Tunnel connection failed' in str(e) or 'Forbidden' in str(e) or n == tries - 1: raise   # host blocked: go to the next mirror
+        except (urllib.error.URLError, TimeoutError):
+            if n == tries - 1: raise
             time.sleep(2 ** n)
-
-
-def _get_any(p):
-    """try each mirror in order; return (bytes, base used)"""
-    errs = []
-    for b in BASES:
-        try:
-            return _get(b + p), b
-        except Exception as e:
-            errs.append(f'{b.split("/")[2]}: {e}')
-    raise OSError('; '.join(errs))
 
 
 def load_index(src=None):
@@ -64,7 +47,7 @@ def load_index(src=None):
         idx = json.load(open(src, encoding='utf-8')); idx['_local_root'] = os.path.dirname(os.path.abspath(src)); return idx
     os.makedirs(CACHE, exist_ok=True); cp = os.path.join(CACHE, 'index.json')
     try:
-        data = _get(src) if src else _get_any('index.json')[0]; open(cp, 'wb').write(data)
+        data = _get(src or BASE + 'index.json'); open(cp, 'wb').write(data)
     except Exception as e:
         if not os.path.exists(cp):
             sys.exit(f'Cannot reach the library index ({e}). Set AI4E_LIBRARY to a local copy.')
@@ -73,9 +56,10 @@ def load_index(src=None):
 
 
 def rel(idx, url):
-    for b in (HF, GITHUB):
+    base = idx.get('base_url') or BASE
+    for b in (base, BASE):
         if url.startswith(b): return url[len(b):]
-    return url.split('/resolve/main/', 1)[1] if '/resolve/main/' in url else url
+    return url
 
 
 def fetch(idx, paths, out):
@@ -90,7 +74,7 @@ def fetch(idx, paths, out):
         else:
             cp = os.path.join(CACHE, p)
             if not os.path.exists(cp) or os.path.getsize(cp) == 0:
-                os.makedirs(os.path.dirname(cp), exist_ok=True); data = _get_any(p)[0]
+                os.makedirs(os.path.dirname(cp), exist_ok=True); data = _get((idx.get('base_url') or BASE) + p)
                 open(cp + '.part', 'wb').write(data); os.replace(cp + '.part', cp); time.sleep(.15)   # gentle pace, never a half file in the cache
             shutil.copy(cp, dst)
         got.append(dst)
