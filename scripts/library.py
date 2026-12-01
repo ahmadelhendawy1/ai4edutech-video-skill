@@ -18,7 +18,7 @@ GitHub comes first because Claude's default network settings allow github.com (a
 but not huggingface.co. Both hold the same files at the same paths.
   AI4E_CACHE     cache folder (default ~/.cache/ai4e-library)
 """
-import argparse, json, os, sys, urllib.request, shutil
+import argparse, json, os, sys, time, urllib.error, urllib.request, shutil
 
 GITHUB = 'https://raw.githubusercontent.com/ahmadelhendawy1/ai4edutech-asset-library/main/'
 HF = 'https://huggingface.co/datasets/Ahmadelhendawy/ai4edutech-asset-library/resolve/main/'
@@ -26,13 +26,23 @@ BASES = [HF, GITHUB] if os.environ.get('AI4E_SOURCE', 'github').lower() == 'hf' 
 CACHE = os.path.expanduser(os.environ.get('AI4E_CACHE', '~/.cache/ai4e-library'))
 
 
-def _get(url):
-    req = urllib.request.Request(url, headers={'User-Agent': 'ai4e-library/1.0'})
-    tok = os.environ.get('HF_TOKEN')
-    if tok and 'huggingface.co' in url:
-        req.add_header('Authorization', f'Bearer {tok}')
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read()
+def _get(url, tries=6):
+    """download one URL; waits and retries when the host says 'too many requests' (429) or has a passing error"""
+    for n in range(tries):
+        req = urllib.request.Request(url, headers={'User-Agent': 'ai4e-library/1.0'})
+        tok = os.environ.get('HF_TOKEN')
+        if tok and 'huggingface.co' in url:
+            req.add_header('Authorization', f'Bearer {tok}')
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or n == tries - 1: raise
+            wait = e.headers.get('Retry-After')
+            time.sleep(min(60, float(wait) if wait and wait.isdigit() else 2 ** n + 1))
+        except (urllib.error.URLError, TimeoutError) as e:
+            if 'Tunnel connection failed' in str(e) or 'Forbidden' in str(e) or n == tries - 1: raise   # host blocked: go to the next mirror
+            time.sleep(2 ** n)
 
 
 def _get_any(p):
@@ -73,14 +83,15 @@ def fetch(idx, paths, out):
     got = []
     for p in paths:
         p = rel(idx, p); dst = os.path.join(out, p); os.makedirs(os.path.dirname(dst), exist_ok=True)
-        if os.path.exists(dst):
+        if os.path.exists(dst) and os.path.getsize(dst) > 0:
             got.append(dst); continue
         if idx.get('_local_root') and os.path.exists(os.path.join(idx['_local_root'], p)):
             shutil.copy(os.path.join(idx['_local_root'], p), dst)
         else:
             cp = os.path.join(CACHE, p)
-            if not os.path.exists(cp):
-                os.makedirs(os.path.dirname(cp), exist_ok=True); open(cp, 'wb').write(_get_any(p)[0])
+            if not os.path.exists(cp) or os.path.getsize(cp) == 0:
+                os.makedirs(os.path.dirname(cp), exist_ok=True); data = _get_any(p)[0]
+                open(cp + '.part', 'wb').write(data); os.replace(cp + '.part', cp); time.sleep(.15)   # gentle pace, never a half file in the cache
             shutil.copy(cp, dst)
         got.append(dst)
     return got
