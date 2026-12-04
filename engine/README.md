@@ -25,6 +25,30 @@ Two complete, working pages to copy from. Each is one HTML file with a determini
 The page needs `window.DUR`, `window.draw(t)` and `window.READY = true` once fonts and pictures are loaded, and must draw on `<canvas id="c">`.
 
 
+## Ready style: kinetic typography (`style_kinetic_9x16.html`, motion-06)
+
+A complete, reusable page for the trending moving-text style. No pictures needed: the words carry the lesson, timed to the voice.
+
+1. Write `lines.json`: one entry per spoken line, each word with what is said (Arabic with full tashkeel) and optional `show`, `fx` and `icon`. Example: `examples/kinetic_magnet/lines.json`.
+   - `fx`: `mark` (marker sweep), `grow` (bigger, accent colour), `strike` (crossed out), `yes` (green + tick), `no` (red + shake + cross), `zoom` (camera punch), `count` (number counts up; put the digit in `show`), `pop` (springs in).
+   - `icon`: `magnet`, `nail`, `clip`, `pencil`, `star`, `check`, `cross`, `bulb`, drawn in code above the word.
+   - `palette`: background, text, marker, grow colour, yes, no. Default is the style's palette from the index.
+2. Time it:
+   - from the teacher's recording (leave a short pause between lines): `python scripts/kinetic_timing.py lines.json --audio narration.mp3 --out reel/`
+   - or from an offline Piper voice: `python scripts/kinetic_timing.py lines.json --piper voice.onnx --length-scale 0.8 --out reel/`
+   It writes `voice.wav`, `kinetic.json` (a time for every word) and `events.json` (sound effects).
+3. Copy `style_kinetic_9x16.html` (as `index.html`) and `finishes.js` into `reel/`, with the Cairo 900 fonts in `reel/a/` (`cairo-arabic-900-normal.woff2`, `cairo-latin-900-normal.woff2` from `npm pack @fontsource/cairo`).
+4. Check stills at the emphasis words, then render, add the sound bed and mix:
+   ```bash
+   python scripts/render.py reel/index.html reel/frames --size 1080x1920
+   python scripts/sound.py reel/events.json <dur> reel/bed.wav
+   python scripts/assemble.py mix --music reel/bed.wav --voice reel/voice.wav --out reel/mix.wav
+   python scripts/assemble.py frames reel/frames reel/mix.wav reel/lesson_reel_v1.mp4
+   ```
+   Options in the page address: `?glass=1` (glass card behind each line), `?retro=1` (retro grain).
+
+Word times after a pause are exact to the voice; words inside continuous speech are spread by spoken length, so check stills at the emphasis words. A 22 s reel renders in about 25 s.
+
 ## Finishes: glass cards and retro grain (v1.6)
 
 `finishes.js` adds two optional layers that work on any page. Copy it next to the page and load it before the page script:

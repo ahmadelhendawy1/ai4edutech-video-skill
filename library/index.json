@@ -23442,7 +23442,9 @@
    "visuals": "none",
    "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed.",
    "trending": true,
-   "trend_note": "Kinetic typography leads educational reels on every platform (2026)."
+   "trend_note": "Kinetic typography leads educational reels on every platform (2026).",
+   "engine": "engine/style_kinetic_9x16.html",
+   "timing": "scripts/kinetic_timing.py"
   },
   {
    "id": "motion-07",

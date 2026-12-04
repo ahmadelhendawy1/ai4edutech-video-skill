@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Kinetic typography (motion-06)</title>
+<style>
+@font-face{font-family:Cairo;font-weight:900;src:url(a/cairo-arabic-900-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Cairo;font-weight:900;src:url(a/cairo-latin-900-normal.woff2) format('woff2');unicode-range:U+0000-024F,U+2000-206F}
+html,body{margin:0;background:#000}canvas{display:block;height:100vh;width:auto;margin:auto}
+</style>
+<script src="finishes.js"></script>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+'use strict';
+/* AI4EduTech style motion-06: kinetic typography, 9:16. No pictures needed.
+   Reads kinetic.json (made by scripts/kinetic_timing.py): {title, lang, palette, dur, lines:[{t0, t1, words:[{text, t, fx, icon}]}]}
+   palette: [background, text, accent1 (marker), accent2 (grow), yes, no].
+   fx: mark (marker sweep) · grow (bigger, accent colour) · strike (crossed out) · yes (green + tick) · no (red + shake + cross)
+       zoom (camera punch) · count (number counts up) · pop (springs in). Default entry: slide up with a settle.
+   icon: magnet · nail · clip · pencil · star · check · cross · bulb (drawn in code above the word).
+   Optional: ?data=other.json, ?glass=1 (glass card behind each line), ?retro=1 (retro grain). Deterministic draw(t). */
+const C = document.getElementById('c'), g = C.getContext('2d'), W = 720, H = 1280, S = 1.5;
+const Q = new URLSearchParams(location.search), DATA = Q.get('data') || 'kinetic.json';
+const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => cl((t - a) / (b - a)), lerp = (a, b, p) => a + (b - a) * p;
+const eOut = p => 1 - Math.pow(1 - p, 3), eIO = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const back = p => { const c = 1.9; p -= 1; return 1 + (c + 1) * p * p * p + c * p * p; };
+const spring = p => p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.exp(-6 * p) * Math.cos(11 * p);
+const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+let K, P, RTL, DUR = 10;
+const F = s => `900 ${s}px Cairo, sans-serif`;
+const AR_DIGITS = s => s.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+
+/* ---------- layout: each line becomes rows of words, right to left for Arabic ---------- */
+function layout() {
+  for (const ln of K.lines) {
+    const n = ln.words.length, maxW = 640;
+    let size = n <= 2 ? 120 : n <= 3 ? 104 : 92;
+    for (;; size -= 4) {
+      g.font = F(size);
+      const gap = size * .42, rows = [[]]; let w = 0;
+      for (const wd of ln.words) {
+        const txt = wd.fx === 'count' && RTL ? AR_DIGITS(wd.text) : wd.text;
+        const ww = g.measureText(txt).width * (wd.fx === 'count' ? 1.5 : 1);
+        if (w && w + gap + ww > maxW) { rows.push([]); w = 0; }
+        rows[rows.length - 1].push({ wd, ww, txt }); w += (w ? gap : 0) + ww;
+      }
+      if (rows.length <= 3 || size < 56) {
+        const lh = size * 1.36, hasIcon = ln.words.some(w => w.icon || w.fx === 'yes' || w.fx === 'no'), top = H * .5 - (rows.length - 1) * lh / 2 + (hasIcon ? 60 : 0);
+        rows.forEach((r, ri) => {
+          const tot = r.reduce((s, o) => s + o.ww, 0) + gap * (r.length - 1);
+          let x = RTL ? W / 2 + tot / 2 : W / 2 - tot / 2;
+          for (const o of r) {
+            const cx = RTL ? x - o.ww / 2 : x + o.ww / 2;
+            Object.assign(o.wd, { x: cx, y: top + ri * lh, w: o.ww, size: o.wd.fx === 'count' ? size * 1.5 : size, txt: o.txt });
+            x += (RTL ? -1 : 1) * (o.ww + gap);
+          }
+        });
+        // icons sit in one band above the line; spread them so two icons never overlap
+        const ics = ln.words.filter(w => w.icon || w.fx === 'yes' || w.fx === 'no').sort((p, q) => p.x - q.x);
+        for (let pass = 0; pass < 20; pass++) for (let i = 1; i < ics.length; i++) {
+          const d = (ics[i].ix ?? ics[i].x) - (ics[i - 1].ix ?? ics[i - 1].x);
+          if (d < 140) { const push = (140 - d) / 2; ics[i - 1].ix = (ics[i - 1].ix ?? ics[i - 1].x) - push; ics[i].ix = (ics[i].ix ?? ics[i].x) + push; }
+        }
+        for (const w of ics) w.ix = Math.max(80, Math.min(W - 80, w.ix ?? w.x));
+        ln.size = size; ln.rows = rows.length; ln.top = top - size * .9; ln.iconY = top - size * .9 - 70; ln.bottom = top + (rows.length - 1) * lh + size * .5;
+        break;
+      }
+    }
+  }
+}
+
+/* ---------- small icons drawn in code (size s, centred) ---------- */
+function icon(name, x, y, s, k) {
+  if (k <= 0) return;
+  g.save(); g.translate(x, y); g.scale(s / 100 * k, s / 100 * k); g.lineJoin = 'round'; g.lineCap = 'round';
+  const red = P[5], ink = '#1b1b1b';
+  switch (name) {
+    case 'magnet':
+      g.fillStyle = red; g.strokeStyle = ink; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(-40, -36); g.lineTo(-40, 6); g.arc(0, 6, 40, Math.PI, 0, true); g.lineTo(40, -36); g.lineTo(16, -36); g.lineTo(16, 6); g.arc(0, 6, 16, 0, Math.PI, false); g.lineTo(-16, -36); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#d9dde3'; g.fillRect(-40, -52, 24, 16); g.fillRect(16, -52, 24, 16); g.strokeRect(-40, -52, 24, 16); g.strokeRect(16, -52, 24, 16); break;
+    case 'nail':
+      g.fillStyle = '#b8bec7'; g.strokeStyle = ink; g.lineWidth = 4; g.rotate(-.5);
+      g.beginPath(); g.ellipse(0, -44, 22, 7, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-6, -40); g.lineTo(6, -40); g.lineTo(3, 36); g.lineTo(0, 48); g.lineTo(-3, 36); g.closePath(); g.fill(); g.stroke(); break;
+    case 'clip':
+      g.strokeStyle = '#c9ced6'; g.lineWidth = 9; g.rotate(-.3);
+      g.beginPath(); g.moveTo(-10, 30); g.lineTo(-10, -26); g.arc(4, -26, 14, Math.PI, 0); g.lineTo(18, 34); g.arc(0, 34, 18, 0, Math.PI); g.lineTo(-18, -34); g.arc(4, -34, 22, Math.PI, 0); g.lineTo(26, 20); g.stroke(); break;
+    case 'pencil':
+      g.rotate(-.6); g.fillStyle = '#ffbe0b'; g.strokeStyle = ink; g.lineWidth = 4;
+      g.fillRect(-12, -46, 24, 70); g.strokeRect(-12, -46, 24, 70); g.fillStyle = '#f2d3a6'; g.beginPath(); g.moveTo(-12, 24); g.lineTo(12, 24); g.lineTo(0, 50); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#ef476f'; g.fillRect(-12, -58, 24, 12); g.strokeRect(-12, -58, 24, 12); break;
+    case 'check': g.strokeStyle = P[4]; g.lineWidth = 16; g.beginPath(); g.moveTo(-34, 0); g.lineTo(-10, 26); g.lineTo(38, -28); g.stroke(); break;
+    case 'cross': g.strokeStyle = P[5]; g.lineWidth = 16; g.beginPath(); g.moveTo(-30, -30); g.lineTo(30, 30); g.moveTo(30, -30); g.lineTo(-30, 30); g.stroke(); break;
+    case 'star': g.fillStyle = P[2]; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 20 : 46, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); break;
+    case 'bulb': g.fillStyle = P[2]; g.beginPath(); g.arc(0, -12, 32, 0, 7); g.fill(); g.fillStyle = '#9aa1ab'; g.fillRect(-16, 18, 32, 20); break;
+  }
+  g.restore();
+}
+
+/* ---------- background: palette field, drifting soft shapes, progress bar ---------- */
+function background(t) {
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, P[0]); gr.addColorStop(1, shade(P[0], 18)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 5; i++) {
+    const x = W * hash(i + 1) + Math.sin(t * .25 + i) * 60, y = H * hash(i + 7) + Math.cos(t * .2 + i * 2) * 80, r = 160 + 120 * hash(i + 3);
+    const c = g.createRadialGradient(x, y, 0, x, y, r); c.addColorStop(0, hexA(P[2 + (i % 2)], .16)); c.addColorStop(1, hexA(P[2 + (i % 2)], 0));
+    g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  g.save(); g.strokeStyle = hexA(P[1], .05); g.lineWidth = 2;
+  for (let i = -4; i < 14; i++) { const x = i * 90 + (t * 18) % 90; g.beginPath(); g.moveTo(x, 0); g.lineTo(x - 400, H); g.stroke(); }
+  g.restore();
+  g.fillStyle = hexA(P[1], .12); g.fillRect(40, H - 46, W - 80, 6);
+  g.fillStyle = P[2]; const pw = (W - 80) * cl(t / DUR);
+  if (RTL) g.fillRect(W - 40 - pw, H - 46, pw, 6); else g.fillRect(40, H - 46, pw, 6);
+}
+function shade(hex, d) { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.min(255, v + d)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+
+/* ---------- one word ---------- */
+function word(wd, t, lineOut, ln) {
+  const a = t - (wd.t - .12); if (a < 0) return;
+  const enter = wd.fx === 'pop' || wd.fx === 'yes' || wd.fx === 'count' ? back(seg(a, 0, .38)) : eOut(seg(a, 0, .32));
+  let sx = 1, dy = 0, dx = 0, alpha = 1, col = P[1];
+  if (wd.fx === 'pop' || wd.fx === 'yes' || wd.fx === 'count') sx = enter; else { dy = (1 - enter) * 46; alpha = enter; }
+  const after = a - .3;
+  if (wd.fx === 'grow') { const k = spring(seg(after, 0, .55)); sx *= 1 + .12 * k; col = mix(P[1], P[3], cl(after * 3)); }
+  if (wd.fx === 'yes') col = P[4];
+  if (wd.fx === 'no') { col = P[5]; dx = after > 0 && after < .45 ? Math.sin(after * 70) * 10 * (1 - after / .45) : 0; }
+  if (wd.fx === 'strike' && after > .15) alpha *= lerp(1, .5, seg(after, .15, .5));
+  const lo = eIO(lineOut); alpha *= 1 - lo; dy -= lo * 70;
+  g.save(); g.globalAlpha = alpha; g.translate(wd.x + dx, wd.y + dy); g.scale(sx, sx);
+  if (wd.fx === 'mark' && after > -.05) {         // marker sweeps behind the word, in reading direction
+    const m = eOut(seg(after, -.05, .3)), w = wd.w + 30, h = wd.size * 1.02, y0 = -wd.size * .56;
+    g.fillStyle = P[2]; g.save(); g.transform(1, 0, -.1, 1, 0, 0);
+    if (RTL) rr(w / 2 - w * m, y0, w * m, h, 12); else rr(-w / 2, y0, w * m, h, 12); g.fill(); g.restore();
+    col = after > .12 ? P[0] : col;
+  }
+  g.font = F(wd.size); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.direction = RTL ? 'rtl' : 'ltr'; g.fillStyle = col;
+  let txt = wd.txt;
+  if (wd.fx === 'count') { const n = parseInt(wd.text, 10) || 0, v = Math.round(n * eOut(seg(a, .05, .6))); txt = RTL ? AR_DIGITS(String(v)) : String(v); g.fillStyle = P[2]; }
+  if (!(wd.fx === 'mark' && after > .12)) { g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 18; g.shadowOffsetY = 6; }
+  g.fillText(txt, 0, wd.size * .22);
+  g.shadowColor = 'transparent';
+  if (wd.fx === 'strike' && after > .15) {        // red line crosses the word
+    const k = eOut(seg(after, .15, .45)), w = wd.w + 20;
+    g.strokeStyle = P[5]; g.lineWidth = Math.max(7, wd.size * .09); g.lineCap = 'round'; g.beginPath();
+    if (RTL) { g.moveTo(w / 2, -wd.size * .12); g.lineTo(w / 2 - w * k, -wd.size * .12 + 6 * k); } else { g.moveTo(-w / 2, -wd.size * .12); g.lineTo(-w / 2 + w * k, -wd.size * .12 + 6 * k); }
+    g.stroke();
+  }
+  g.restore();
+  // icons pop above the word; yes/no get a tick or a cross
+  const ic = wd.icon || (wd.fx === 'yes' ? 'check' : wd.fx === 'no' ? 'cross' : null);
+  if (ic) icon(ic, wd.ix ?? wd.x, ln.iconY + dy, 120, spring(seg(a, .18, .8)) * (1 - lo));
+}
+function mix(a, b, p) { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), m = (x, y) => Math.round(lerp(x, y, p)); return `rgb(${m(A >> 16, B >> 16)},${m((A >> 8) & 255, (B >> 8) & 255)},${m(A & 255, B & 255)})`; }
+
+/* ---------- frame ---------- */
+function draw(t) {
+  g.setTransform(S, 0, 0, S, 0, 0); g.clearRect(0, 0, W, H);
+  background(t);
+  // camera: slow drift, plus a punch on every zoom word
+  let z = 1 + .015 * Math.sin(t * .5);
+  for (const ln of K.lines) for (const wd of ln.words) if (wd.fx === 'zoom') { const a = t - wd.t; if (a > 0 && a < 1.2) z += .09 * Math.exp(-a * 3.5) * Math.cos(a * 9) * (a < .08 ? a / .08 : 1); }
+  g.save(); g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2);
+  K.lines.forEach((ln, i) => {
+    const next = K.lines[i + 1], tOut0 = next ? next.words[0].t - .3 : DUR + 9;
+    if (t < ln.words[0].t - .2 || t > tOut0 + .4) return;
+    const lineOut = seg(t, tOut0, tOut0 + .35);
+    if (Q.get('glass') === '1' && window.FIN) {
+      const k = eOut(seg(t, ln.words[0].t - .2, ln.words[0].t + .15)) * (1 - lineOut);
+      if (k > 0) { g.save(); g.globalAlpha = k; FIN.glassCard(g, 40, ln.top - 30, W - 80, ln.bottom - ln.top + 60, { r: 40, tint: 'rgba(255,255,255,.08)' }); g.restore(); }
+    }
+    for (const wd of ln.words) word(wd, t, lineOut, ln);
+  });
+  g.restore();
+  // title chip at the top for the first seconds
+  if (K.title) {
+    const k = eOut(seg(t, .1, .5)) * (1 - seg(t, Math.min(4, DUR - 1), Math.min(4.5, DUR - .5)));
+    if (k > 0) { g.save(); g.globalAlpha = k; g.font = F(34); const tw = g.measureText(K.title).width + 56; g.fillStyle = hexA(P[1], .1); rr(W / 2 - tw / 2, 96, tw, 66, 33); g.fill(); g.fillStyle = P[2]; g.textAlign = 'center'; g.direction = RTL ? 'rtl' : 'ltr'; g.fillText(K.title, W / 2, 140); g.restore(); }
+  }
+  if (Q.get('retro') === '1' && window.FIN) FIN.retro(g, t, W, H, { grain: .4 });
+  const f = Math.max(1 - seg(t, 0, .3), seg(t, DUR - .4, DUR)); if (f > 0) { g.fillStyle = hexA(P[0], f); g.fillRect(0, 0, W, H); }
+}
+function events() { return window.EVENTS || []; }
+window.draw = draw; window.events = events;
+Promise.all([fetch(DATA).then(r => r.json()), fetch('events.json').then(r => r.ok ? r.json() : []).catch(() => [])])
+  .then(([k, ev]) => { K = k; window.EVENTS = ev; P = k.palette || ['#111318', '#f5f5f5', '#ffbe0b', '#3a86ff', '#06d6a0', '#ef476f']; RTL = (k.lang || 'ar') === 'ar'; DUR = window.DUR = k.dur; })
+  .then(() => Promise.all([document.fonts.load(F(60), 'أب'), document.fonts.load(F(60), 'Ab')]))
+  .then(() => { layout(); window.READY = true; draw(0); });
+if (!navigator.webdriver) { const t0 = performance.now(); (function loop() { if (window.READY) draw(((performance.now() - t0) / 1000) % DUR); requestAnimationFrame(loop); })(); }
+</script></body></html>

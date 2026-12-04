@@ -3,7 +3,7 @@ name: ai4edutech-video-skill
 description: Create educational lesson videos, explainers and classroom stories through a teacher interview, faithful lesson extraction, optional verified external evidence blended with the AI4EduTech Asset Library, script-first manual voice handoff, and scenes synchronized to uploaded narration. Support presenter-led, documentary and hybrid videos; prepare optional reference frames and prompts for a manual Flow / Veo handoff.
 ---
 
-# AI4EduTech Video Skill v1.6
+# AI4EduTech Video Skill v1.7
 
 **Made by Ahmad Elhendawy · [AI4EduTech.com](https://ai4edutech.com)**
 
@@ -12,6 +12,10 @@ Assemble teaching visuals from the ready library. When selected by the teacher, 
 - **Library (pictures + index):** https://github.com/ahmadelhendawy1/ai4edutech-asset-library
 - **Index:** `https://raw.githubusercontent.com/ahmadelhendawy1/ai4edutech-asset-library/main/index.json`
 - **This skill:** https://github.com/ahmadelhendawy1/ai4edutech-video-skill
+
+## What changed in v1.7
+
+- **First ready-made style: kinetic typography** (`motion-06`, trending, no pictures). `engine/style_kinetic_9x16.html` plays a reel from `kinetic.json`; `scripts/kinetic_timing.py` times every word from the teacher's recording (or an offline Piper voice). Word effects: marker, grow, strike-through, yes/no with tick or cross, zoom, counting numbers, code-drawn icons. Example: `examples/kinetic_magnet/`. See [engine/README.md](engine/README.md).
 
 ## What changed in v1.6
 
@@ -157,6 +161,8 @@ scripts/flow_prompts.py  storyboard -> Flow/Veo prompts + ingredient links per s
 scripts/render.py        headless-Chrome frame renderer for engine pages (stills with --shots)
 scripts/sound.py         synthesised music bed + sound effects from an events list
 scripts/assemble.py      mix (voice over ducked music), frames -> MP4, Flow clips -> MP4
+engine/style_kinetic_9x16.html  ready style motion-06: kinetic typography reel from kinetic.json
+scripts/kinetic_timing.py      lines.json + recording (or Piper voice) -> voice.wav, kinetic.json, events.json
 engine/finishes.js       optional finishes for any look: liquid glass cards, retro / VHS grain
 engine/                  two working engine pages (16:9 lesson with lip-sync, 9:16 reel with mesh rig) + README
 reference/looks.md       the look menu: six groups, what each needs, how to offer and build it

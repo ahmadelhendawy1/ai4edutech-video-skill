@@ -74,6 +74,7 @@ A teacher who already said what they want ("stickman", "museum photos", "no char
 ## Building each group
 
 - **3D and other art styles:** the normal library route (`library.py sweep`, `pose`, `fetch`). For a missing style picture, use the 3D picture and the style recipe, as the hard rules say.
+- **Kinetic typography (`motion-06`) has a ready page:** `engine/style_kinetic_9x16.html` with `scripts/kinetic_timing.py`; see [engine/README.md](../engine/README.md). Use it as is.
 - **Drawn in code:** don't fetch library pictures. Draw everything in the engine page with SVG or canvas, following the style's `implementation`, `palette`, `font` and `entry`. Characters in these styles are drawn too (stick figures, silhouettes, pictograms), so cast rules about library poses and lip-sync mouths don't apply; the narrator's voice still follows the agreed voice. Text is still added in code, Arabic right-to-left. Maps (`motion-22`, `motion-48`) are drawn from public-domain map data, not from photos; register that data like any other source.
 - **Documentary:** follow [sources-and-assets.md](sources-and-assets.md) end to end: find, verify, check reuse terms, register each photo in `source-register.json`, keep photos unchanged and add annotations in code, and credit them in `CREDITS.md` and an end card. If a needed photo can't be verified or reused, say so and agree an alternative (a code-drawn diagram or a clearly labelled reconstruction).
 - **Hybrid:** combine the routes above; keep evidence shots and presenter shots clearly separate in the storyboard.
