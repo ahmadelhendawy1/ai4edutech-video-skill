@@ -11,6 +11,35 @@ python scripts/library.py styles --visuals library  # the 21 styles built around
 
 Every motion style in `index.json` carries `visuals`: `none`, `library` or `photos`. Use that field rather than guessing.
 
+## Trending now (2026)
+
+Suggest these first when the teacher has no preference, and mark them with a star in the menu (`python scripts/library.py styles --trending`):
+
+| Trend | In the skill |
+|---|---|
+| Kinetic typography (moving text) leads educational reels | `motion-06`, no pictures |
+| Animated infographics | `motion-16` data graphics, `motion-47` pictogram poster, no pictures |
+| Handmade, tactile textures | `motion-26` crayon rubbings, `motion-44` two-ink risograph, no pictures |
+| Pixar-like 3D characters | the 3D library look |
+| 2D and 3D mixed | the hybrid look: 3D characters with code-drawn lines, labels and diagrams |
+
+Trends change; this list was checked in December 2026. Re-check it when you have web access and the teacher asks what's popular.
+
+## Finishes for any look
+
+Two optional layers in `engine/finishes.js` sit on top of any look and need no pictures. Offer them in one line after the look is chosen.
+
+| Finish | What it does | How |
+|---|---|---|
+| Liquid glass cards (كروت زجاجية) | Frosted, see-through cards for titles, labels and captions | `FIN.glassCard(g, x, y, w, h, {r, blur, tint})`, called before the card's text |
+| Retro / VHS grain (لمسة ريترو) | Warm film grain, light scanlines, vignette and a faint tape band | `FIN.retro(g, t, W, H, {grain, scanlines, vignette, warmth, wobble})`, called last in `draw(t)` |
+
+Keep the retro finish light on lessons (grain 0.3-0.5) so small Arabic text stays sharp. Both are deterministic, so frame-by-frame rendering stays exact.
+
+## Short reels and series
+
+Besides a full lesson video, offer a **short reel of 20-30 seconds** for phones (9:16): one idea, a hook in the first two seconds, captions on, and a question or recap at the end. A long lesson can become a **series** of short reels, one idea each, with the same look, cast and voice, numbered "1/4, 2/4…". Plan the series in one storyboard file with a `part` on each shot, hand off one voice script per part, and render each part as its own MP4 (`lesson_part1_v1.mp4`…).
+
 ## The six groups
 
 | Group | What it is | Needs | Good for |
@@ -35,10 +64,10 @@ If you can send files or show images in the chat, send `docs/style-chooser.jpg` 
 Keep it to one short list with the default marked, and let the teacher answer in their own words. Suggest the one or two groups that fit the subject.
 
 English:
-"Which look would you like? 1) 3D characters (default) 2) another art style: comic, watercolor, paper 3) drawn in code with no pictures: stickman, whiteboard, chalkboard, moving text, infographics, maps 4) a documentary with real photos (museums, science, space) 5) a mix 6) a 3D cartoon you generate in Google Flow."
+"Which look would you like? 1) 3D characters (default) 2) another art style: comic, watercolor, paper 3) drawn in code with no pictures: stickman, whiteboard, chalkboard, moving text, infographics, maps 4) a documentary with real photos (museums, science, space) 5) a mix 6) a 3D cartoon you generate in Google Flow. Trending now: moving text, infographics and the 3D characters. Want a finish on top: glass cards or a retro grain? And is it a full lesson video, or a short 20-30 second reel (or a series of reels)?"
 
 Egyptian Arabic:
-"تحب الفيديو يبقى بأنهي شكل؟ ١) شخصيات 3D (الأساسي) ٢) ستايل رسم تاني: كوميك، ألوان مائية، ورق ٣) رسم بالكود من غير صور: ستيك مان، سبورة بيضاء، سبورة طباشير، كلام متحرك، إنفوجراف، خرايط ٤) وثائقي بصور حقيقية (متاحف، علوم، فضاء) ٥) مزيج ٦) كرتون 3D تعمله إنت على Google Flow."
+"تحب الفيديو يبقى بأنهي شكل؟ ١) شخصيات 3D (الأساسي) ٢) ستايل رسم تاني: كوميك، ألوان مائية، ورق ٣) رسم بالكود من غير صور: ستيك مان، سبورة بيضاء، سبورة طباشير، كلام متحرك، إنفوجراف، خرايط ٤) وثائقي بصور حقيقية (متاحف، علوم، فضاء) ٥) مزيج ٦) كرتون 3D تعمله إنت على Google Flow. الرائج دلوقتي: الكلام المتحرك والإنفوجراف وشخصيات الـ3D. وتحب لمسة زيادة: كروت زجاجية ولا لمسة ريترو؟ والفيديو درس كامل، ولا ريل قصير ٢٠-٣٠ ثانية (أو سلسلة ريلز)؟"
 
 A teacher who already said what they want ("stickman", "museum photos", "no characters") has answered: don't ask again. Save the choice as `look` (`3d`, `art:<style>`, `code:<motion-id>`, `photos:<motion-id>`, `hybrid`, `flow`) in `project-state.json`, and set `visual_source_mode` to match: `photos` and `hybrid` with real photos need `verified_sources_plus_library` (see [sources-and-assets.md](sources-and-assets.md)).
 

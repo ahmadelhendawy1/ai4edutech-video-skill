@@ -25,6 +25,19 @@ Two complete, working pages to copy from. Each is one HTML file with a determini
 The page needs `window.DUR`, `window.draw(t)` and `window.READY = true` once fonts and pictures are loaded, and must draw on `<canvas id="c">`.
 
 
+## Finishes: glass cards and retro grain (v1.6)
+
+`finishes.js` adds two optional layers that work on any page. Copy it next to the page and load it before the page script:
+
+```html
+<script src="finishes.js"></script>
+```
+
+- `FIN.glassCard(g, x, y, w, h, {r: 24, blur: 14, tint: 'rgba(255,255,255,.22)'})`: a frosted glass card. Call it first, then draw the card's text on top.
+- `FIN.retro(g, t, W, H, {grain: .4, scanlines: .3, vignette: .4, warmth: .35, wobble: .3})`: warm film grain, scanlines, vignette and a faint tape band. Call it last in `draw(t)`.
+
+Both work in the page's design units (the `setTransform` scale is handled) and are deterministic: the same `t` always gives the same frame.
+
 ## External evidence composition (v1.4)
 
 The examples and Python helpers are unchanged; they do not interpret `evidence` or `source_refs`. The agent must extend its copied page explicitly:

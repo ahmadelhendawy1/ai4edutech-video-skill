@@ -10,6 +10,7 @@ Usage
   python library.py fetch --storyboard storyboard.json --out assets/ --mode flow   # Flow / Veo: original JPGs only
   python library.py styles science lab                                             # the 50 code-drawn motion styles (palette, font, signature), optional filter words
   python library.py styles --visuals none                                          # only styles drawn fully in code (no pictures); also: library, photos
+  python library.py styles --trending                                              # the styles trending in 2026
   python library.py looks                                                          # the look menu to offer the teacher before starting
   python library.py sweep apple fruit تفاح                                         # every kind, plus the full list of hands and states
   python library.py fetch characters/3d/nour/wave.png objects/food/red-apple.png --out assets/
@@ -200,16 +201,17 @@ def sweep(idx, words):
     print('== object categories:', ', '.join(sorted({o['category'] for o in idx['objects']})))
 
 
-def styles(idx, words, visuals=None):
+def styles(idx, words, visuals=None, trending=False):
     """List the code-drawn motion styles (mode == 'code'): what pictures they need, look, palette, font and signature move.
     visuals: 'none' (drawn fully in code, no pictures), 'library' (uses library characters/props), 'photos' (real photographs)."""
     w = [x.lower() for x in words]
     for s in idx['styles']:
         if s.get('mode') != 'code': continue
         if visuals and s.get('visuals') != visuals: continue
+        if trending and not s.get('trending'): continue
         text = ' '.join(str(s.get(k, '')) for k in ('id', 'name', 'name_ar', 'signature', 'implementation')).lower()
         if w and not any(x in text for x in w): continue
-        print(f"{s['id']}  {s['name']} / {s['name_ar']}  needs={s.get('visuals', '?')}  font={s.get('font')} entry={s.get('entry')}\n    palette: {' '.join(s.get('palette', []))}\n    signature: {s['signature']}\n    how: {s['implementation']}")
+        print(f"{s['id']}{' *' if s.get('trending') else ''}  {s['name']} / {s['name_ar']}  needs={s.get('visuals', '?')}  font={s.get('font')} entry={s.get('entry')}\n    palette: {' '.join(s.get('palette', []))}\n    signature: {s['signature']}\n    how: {s['implementation']}")
 
 
 LOOK_GROUPS = [
@@ -226,13 +228,19 @@ def looks(idx):
     """Print the look menu to offer the teacher before starting, with example motion styles for each group."""
     code = [s for s in idx['styles'] if s.get('mode') == 'code']
     art = [s for s in idx['styles'] if s.get('mode') != 'code' and s['id'] != '3d']
+    hot = set(idx.get('looks_trending', []))
     for key, en, ar, vis, desc in LOOK_GROUPS:
-        print(f"[{key}] {en} / {ar}\n    {desc}")
+        print(f"[{key}]{' * trending' if key in hot else ''} {en} / {ar}\n    {desc}")
         if key == 'art':
             print('    styles: ' + ', '.join(f"{s['id']} ({len(s.get('characters', []))} characters)" for s in art))
         elif vis in ('none', 'photos'):
-            ex = [f"{s['id']} {s['name']} / {s['name_ar']}" for s in code if s.get('visuals') == vis]
+            ex = [f"{s['id']}{'*' if s.get('trending') else ''} {s['name']} / {s['name_ar']}" for s in code if s.get('visuals') == vis]
             print(f"    {len(ex)} motion styles: " + '; '.join(ex))
+    tr = [f"{s['id']} {s['name']}" for s in code if s.get('trending')]
+    print('\n* trending in 2026: ' + ', '.join(tr))
+    fin = idx.get('finishes', [])
+    if fin: print('finishes for any look: ' + '; '.join(f"{f['name']} / {f['name_ar']}" for f in fin))
+    print('formats: full lesson video, or a short reel of 20-30 s; a long lesson can be split into a series of short parts')
 
 
 def main():
@@ -243,7 +251,7 @@ def main():
     p = sub.add_parser('pose'); p.add_argument('style'); p.add_argument('character'); p.add_argument('name')
     f = sub.add_parser('fetch'); f.add_argument('paths', nargs='*'); f.add_argument('--storyboard'); f.add_argument('--out', default='assets'); f.add_argument('--mode', choices=['motion', 'flow', 'both'], default='motion')
     w = sub.add_parser('sweep'); w.add_argument('words', nargs='+')
-    y = sub.add_parser('styles'); y.add_argument('words', nargs='*'); y.add_argument('--visuals', choices=['none', 'library', 'photos'])
+    y = sub.add_parser('styles'); y.add_argument('words', nargs='*'); y.add_argument('--visuals', choices=['none', 'library', 'photos']); y.add_argument('--trending', action='store_true')
     sub.add_parser('looks')
     a = ap.parse_args(); idx = load_index()
     if a.cmd == 'info':
@@ -258,7 +266,7 @@ def main():
         if st != a.style: print(f'note: no {a.style} picture yet, using 3d (make it with the {a.style} recipe and save it back)', file=sys.stderr)
         print(json.dumps(e, ensure_ascii=False, indent=1))
     elif a.cmd == 'styles':
-        styles(idx, a.words, a.visuals)
+        styles(idx, a.words, a.visuals, a.trending)
     elif a.cmd == 'looks':
         looks(idx)
     elif a.cmd == 'sweep':

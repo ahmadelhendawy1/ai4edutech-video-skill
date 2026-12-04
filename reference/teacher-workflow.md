@@ -28,7 +28,7 @@ Ask only unknown choices, in a compact interview with suggested options and free
 | Choice | Options / when to ask |
 |---|---|
 | Screen | 9:16 phone viewing; 16:9 classroom/widescreen. |
-| Duration | Target seconds/minutes; strict limit only when it matters. |
+| Duration | Target seconds/minutes; strict limit only when it matters. Offer a **short reel of 20-30 s** for phones, or a **series** of short reels for a long lesson ([looks.md](looks.md)). |
 | Narration | Egyptian Arabic, MSA, English or another requested language/dialect. |
 | Look | Already chosen in the opening round ([looks.md](looks.md)); ask only if it is still missing. |
 | Visual sources | Library only; teacher materials + library; verified external sources + teacher materials + library. Explain accuracy/reuse checks; recommend the third when authentic evidence helps. |
@@ -51,8 +51,8 @@ Default to 3D library motion graphics for library elements. Paid generation is n
 
 Save `project-state.json` with:
 
-- `skill_version: "1.5"`, `stage`, `teacher_name`, `teacher_gender`, `school`, `subject`, `grade`, `lesson_title`, `sources` (teacher file paths/pages), `extracted_lesson`, `unresolved_ocr`.
-- `ratio`, `target_duration_seconds`, `duration_is_strict`, `narration_language`, `narrator_voice_gender`, `voice_advice`, `words_per_second`, `look` (`3d`, `art:<style>`, `code:<motion-id>`, `photos:<motion-id>`, `hybrid`, `flow`), `style`, `output_mode` (`motion_graphics` or `flow_manual`), `presentation_mode` (`presenter_led`, `documentary`, `hybrid`), `cast` (cast output, null for documentary).
+- `skill_version: "1.6"`, `stage`, `teacher_name`, `teacher_gender`, `school`, `subject`, `grade`, `lesson_title`, `sources` (teacher file paths/pages), `extracted_lesson`, `unresolved_ocr`.
+- `ratio`, `target_duration_seconds`, `duration_is_strict`, `narration_language`, `narrator_voice_gender`, `voice_advice`, `words_per_second`, `look` (`3d`, `art:<style>`, `code:<motion-id>`, `photos:<motion-id>`, `hybrid`, `flow`), `finishes` (list: `glass`, `retro`), `format` (`lesson`, `short_reel`, `series`), `series_parts`, `style`, `output_mode` (`motion_graphics` or `flow_manual`), `presentation_mode` (`presenter_led`, `documentary`, `hybrid`), `cast` (cast output, null for documentary).
 - `visual_source_mode` (`library_only`, `teacher_materials_plus_library`, `verified_sources_plus_library`), `source_register_path`, `research_as_of`, `topic_scope`, `credits_path`, `source_gaps`.
 - `storyboard_path`, `draft_path`, `voice_script_path`, `voice_script_version`, `voice_map_path`, `audio_paths`, `final_path`, `flow_handoff_path`, `flow_clip_paths`, `delivery_type` (`video` or `flow_handoff`), `pending_question`.
 

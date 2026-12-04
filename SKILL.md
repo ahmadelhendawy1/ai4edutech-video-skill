@@ -3,7 +3,7 @@ name: ai4edutech-video-skill
 description: Create educational lesson videos, explainers and classroom stories through a teacher interview, faithful lesson extraction, optional verified external evidence blended with the AI4EduTech Asset Library, script-first manual voice handoff, and scenes synchronized to uploaded narration. Support presenter-led, documentary and hybrid videos; prepare optional reference frames and prompts for a manual Flow / Veo handoff.
 ---
 
-# AI4EduTech Video Skill v1.5
+# AI4EduTech Video Skill v1.6
 
 **Made by Ahmad Elhendawy · [AI4EduTech.com](https://ai4edutech.com)**
 
@@ -12,6 +12,12 @@ Assemble teaching visuals from the ready library. When selected by the teacher, 
 - **Library (pictures + index):** https://github.com/ahmadelhendawy1/ai4edutech-asset-library
 - **Index:** `https://raw.githubusercontent.com/ahmadelhendawy1/ai4edutech-asset-library/main/index.json`
 - **This skill:** https://github.com/ahmadelhendawy1/ai4edutech-video-skill
+
+## What changed in v1.6
+
+- **Trending now:** five motion styles are starred as trending in 2026 (kinetic typography, data graphics, pictogram poster, crayon rubbings, two-ink risograph), plus the 3D and hybrid looks. List them with `library.py styles --trending`; suggest them first when the teacher has no preference.
+- **Finishes for any look:** `engine/finishes.js` adds liquid glass cards (`FIN.glassCard`) and a retro / VHS grain (`FIN.retro`). No pictures needed.
+- **Short reels and series:** offer a 20-30 s reel for phones, or split a long lesson into a series of short reels with the same look, cast and voice. See [reference/looks.md](reference/looks.md).
 
 ## What changed in v1.5
 
@@ -82,7 +88,7 @@ Read the supplied source before writing the lesson. Extract selectable text dire
 
 ### 3. Ask about the video
 
-After extraction, collect missing choices: **9:16 or 16:9**, duration, narration language/dialect, **visual sourcing** (library only; teacher materials + library; verified external sources + teacher materials + library), **presentation** (presenter-led; documentary without a presenter; hybrid), and **male or female narration voice**. Explain choices briefly, recommend evidence + library and hybrid only when useful, and record the teacher's selection rather than silently selecting it. Existing instructions such as “use museum photos, no presenter, male English voice” already answer these questions. Use 3D library motion graphics by default for library elements. Ask topic-specific scope/date/edition only when it affects accuracy. Read [teacher-workflow.md](reference/teacher-workflow.md) for concise interview wording. Resolve overlong scope before recording.
+After extraction, collect missing choices: **9:16 or 16:9**, duration (a full lesson, a **short 20-30 s reel**, or a **series** of reels; see [reference/looks.md](reference/looks.md)), any **finish** (glass cards, retro grain), narration language/dialect, **visual sourcing** (library only; teacher materials + library; verified external sources + teacher materials + library), **presentation** (presenter-led; documentary without a presenter; hybrid), and **male or female narration voice**. Explain choices briefly, recommend evidence + library and hybrid only when useful, and record the teacher's selection rather than silently selecting it. Existing instructions such as “use museum photos, no presenter, male English voice” already answer these questions. Use 3D library motion graphics by default for library elements. Ask topic-specific scope/date/edition only when it affects accuracy. Read [teacher-workflow.md](reference/teacher-workflow.md) for concise interview wording. Resolve overlong scope before recording.
 
 ### 4. Cast, script and storyboard (text only, no rendering)
 
@@ -151,6 +157,7 @@ scripts/flow_prompts.py  storyboard -> Flow/Veo prompts + ingredient links per s
 scripts/render.py        headless-Chrome frame renderer for engine pages (stills with --shots)
 scripts/sound.py         synthesised music bed + sound effects from an events list
 scripts/assemble.py      mix (voice over ducked music), frames -> MP4, Flow clips -> MP4
+engine/finishes.js       optional finishes for any look: liquid glass cards, retro / VHS grain
 engine/                  two working engine pages (16:9 lesson with lip-sync, 9:16 reel with mesh rig) + README
 reference/looks.md       the look menu: six groups, what each needs, how to offer and build it
 reference/               cast and voice rules, storyboard format, Flow/Veo guide, motion rules, checks, index format

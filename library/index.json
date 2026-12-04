@@ -23440,7 +23440,9 @@
    "font": "sans",
    "entry": "slide",
    "visuals": "none",
-   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed.",
+   "trending": true,
+   "trend_note": "Kinetic typography leads educational reels on every platform (2026)."
   },
   {
    "id": "motion-07",
@@ -23640,7 +23642,9 @@
    "font": "serif",
    "entry": "grow",
    "visuals": "none",
-   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed.",
+   "trending": true,
+   "trend_note": "Animated infographics are one of the strongest 2026 trends, especially in education."
   },
   {
    "id": "motion-17",
@@ -23840,7 +23844,9 @@
    "font": "hand",
    "entry": "draw",
    "visuals": "none",
-   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed.",
+   "trending": true,
+   "trend_note": "Handmade, tactile textures are trending in 2026."
   },
   {
    "id": "motion-27",
@@ -24200,7 +24206,9 @@
    "font": "sans",
    "entry": "slide",
    "visuals": "none",
-   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed.",
+   "trending": true,
+   "trend_note": "Handmade, tactile print textures are trending in 2026."
   },
   {
    "id": "motion-45",
@@ -24260,7 +24268,9 @@
    "font": "sans",
    "entry": "stamp",
    "visuals": "none",
-   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed.",
+   "trending": true,
+   "trend_note": "Animated infographics (pictogram data) are a strong 2026 trend."
   },
   {
    "id": "motion-48",
@@ -28340,5 +28350,25 @@
   "backgrounds": "wide 16:9 jpg, no people, no text.",
   "text": "Never let an image or video model draw text, letters or numbers. Add all words (Arabic and English) in the editor/code.",
   "new_assets": "Generate with the same recipe and a library reference picture, cut out, and follow the naming pattern; then add an entry to index.json."
- }
+ },
+ "finishes": [
+  {
+   "id": "retro",
+   "name": "Retro / VHS grain",
+   "name_ar": "لمسة ريترو",
+   "how": "engine/finishes.js FIN.retro(g, t, W, H, {grain, scanlines, vignette, warmth, wobble}); call last in draw(t). Keep it light on lessons.",
+   "trending": true
+  },
+  {
+   "id": "glass",
+   "name": "Liquid glass cards",
+   "name_ar": "كروت زجاجية",
+   "how": "engine/finishes.js FIN.glassCard(g, x, y, w, h, {r, blur, tint}); call before drawing the card text.",
+   "trending": true
+  }
+ ],
+ "looks_trending": [
+  "3d",
+  "hybrid"
+ ]
 }
