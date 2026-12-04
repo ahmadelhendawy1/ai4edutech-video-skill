@@ -8,6 +8,8 @@ Use the teacher's language. Skip known answers; combine missing details into a s
 
 Egyptian Arabic: “ابعتلي المادة، الصف أو سن الطلبة، عنوان الدرس ومحتواه. ممكن نص أو PDF أو صور واضحة للصفحات. وتحب نكتب اسم المدرّس أو المدرسة، ولا من غير أسماء؟”
 
+If it isn't clear whether they want a straight explainer or a story, ask once in the same round («تحب الفيديو شرح مباشر، ولا قصة قصيرة بتعلّم الدرس؟»). A story switches on [story-mode.md](story-mode.md): brainstorm three ideas first unless they gave the plot. Save it as `mode` (`explainer` or `story`).
+
 In the same round, offer the look menu from [looks.md](looks.md) (print it with `python scripts/library.py looks`), with the default marked and one or two suggestions that fit the subject. A look the teacher already named answers it. Save it as `look` in `project-state.json`.
 
 Branding is optional. Do not block a documentary on teacher identity/gender. When representing the teacher on screen, ask how they wish to be represented; never infer gender from a name. Do not expose student personal data unnecessarily. Request uploads in ordinary chat, not a text-only question widget.
@@ -51,8 +53,8 @@ Default to 3D library motion graphics for library elements. Paid generation is n
 
 Save `project-state.json` with:
 
-- `skill_version: "1.7"`, `stage`, `teacher_name`, `teacher_gender`, `school`, `subject`, `grade`, `lesson_title`, `sources` (teacher file paths/pages), `extracted_lesson`, `unresolved_ocr`.
-- `ratio`, `target_duration_seconds`, `duration_is_strict`, `narration_language`, `narrator_voice_gender`, `voice_advice`, `words_per_second`, `look` (`3d`, `art:<style>`, `code:<motion-id>`, `photos:<motion-id>`, `hybrid`, `flow`), `finishes` (list: `glass`, `retro`), `format` (`lesson`, `short_reel`, `series`), `series_parts`, `style`, `output_mode` (`motion_graphics` or `flow_manual`), `presentation_mode` (`presenter_led`, `documentary`, `hybrid`), `cast` (cast output, null for documentary).
+- `skill_version: "1.8"`, `stage`, `teacher_name`, `teacher_gender`, `school`, `subject`, `grade`, `lesson_title`, `sources` (teacher file paths/pages), `extracted_lesson`, `unresolved_ocr`.
+- `ratio`, `target_duration_seconds`, `duration_is_strict`, `narration_language`, `narrator_voice_gender`, `voice_advice`, `words_per_second`, `look` (`3d`, `art:<style>`, `code:<motion-id>`, `photos:<motion-id>`, `hybrid`, `flow`), `finishes` (list: `glass`, `retro`), `mode` (`explainer`, `story`), `story_bible_path`, `format` (`lesson`, `short_reel`, `series`), `series_parts`, `style`, `output_mode` (`motion_graphics` or `flow_manual`), `presentation_mode` (`presenter_led`, `documentary`, `hybrid`), `cast` (cast output, null for documentary).
 - `visual_source_mode` (`library_only`, `teacher_materials_plus_library`, `verified_sources_plus_library`), `source_register_path`, `research_as_of`, `topic_scope`, `credits_path`, `source_gaps`.
 - `storyboard_path`, `draft_path`, `voice_script_path`, `voice_script_version`, `voice_map_path`, `audio_paths`, `final_path`, `flow_handoff_path`, `flow_clip_paths`, `delivery_type` (`video` or `flow_handoff`), `pending_question`.
 

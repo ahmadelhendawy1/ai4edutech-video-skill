@@ -3,7 +3,7 @@ name: ai4edutech-video-skill
 description: Create educational lesson videos, explainers and classroom stories through a teacher interview, faithful lesson extraction, optional verified external evidence blended with the AI4EduTech Asset Library, script-first manual voice handoff, and scenes synchronized to uploaded narration. Support presenter-led, documentary and hybrid videos; prepare optional reference frames and prompts for a manual Flow / Veo handoff.
 ---
 
-# AI4EduTech Video Skill v1.7
+# AI4EduTech Video Skill v1.8
 
 **Made by Ahmad Elhendawy · [AI4EduTech.com](https://ai4edutech.com)**
 
@@ -12,6 +12,10 @@ Assemble teaching visuals from the ready library. When selected by the teacher, 
 - **Library (pictures + index):** https://github.com/ahmadelhendawy1/ai4edutech-asset-library
 - **Index:** `https://raw.githubusercontent.com/ahmadelhendawy1/ai4edutech-asset-library/main/index.json`
 - **This skill:** https://github.com/ahmadelhendawy1/ai4edutech-video-skill
+
+## What changed in v1.8
+
+- **Story mode.** When the user wants a story (قصة، حكاية، حدوتة، episode) instead of an explainer, brainstorm three story ideas, write the chosen one with the cinematic storyteller rules (فصحى narration, natural dialogue, scene-driven, faithful to the user's plot), size it to the video length, and give each speaker their own voice script. See [reference/story-mode.md](reference/story-mode.md) and [reference/story/](reference/story/storyteller.md).
 
 ## What changed in v1.7
 
@@ -82,7 +86,7 @@ Do not begin by generating a sample lesson or asking the teacher to write a prod
 
 ### 1. Interview the teacher
 
-In one short, friendly round collect subject, grade/learner age, lesson name and lesson material, and **offer the look menu** with the style chooser picture `docs/style-chooser.jpg` ([reference/looks.md](reference/looks.md)) so the teacher picks the look before anything is written; ask for optional teacher/school branding and teacher representation only when relevant. Accept pasted text, PDF, document, textbook photographs or screenshots. Accept an explicit request to omit teacher/school names; do not invent them or block progress on optional branding. Ask for the material in chat if it is missing. If the lesson itself is to be written by you (the teacher says "make the lesson yourself"), write it from standard curriculum knowledge, mark it as written by you, and ask the teacher to check it against the textbook.
+In one short, friendly round collect subject, grade/learner age, lesson name and lesson material, ask whether they want an **explainer or a story** when it isn't clear (story → [reference/story-mode.md](reference/story-mode.md)), and **offer the look menu** with the style chooser picture `docs/style-chooser.jpg` ([reference/looks.md](reference/looks.md)) so the teacher picks the look before anything is written; ask for optional teacher/school branding and teacher representation only when relevant. Accept pasted text, PDF, document, textbook photographs or screenshots. Accept an explicit request to omit teacher/school names; do not invent them or block progress on optional branding. Ask for the material in chat if it is missing. If the lesson itself is to be written by you (the teacher says "make the lesson yourself"), write it from standard curriculum knowledge, mark it as written by you, and ask the teacher to check it against the textbook.
 
 Ask teacher representation/gender only when needed to represent that teacher on screen; do not infer it from a name. Narration voice is a separate explicit preference. A documentary needs no presenter or teacher-gender answer. Resolve voice/presenter conflicts before the audio is recorded; see [reference/teacher-workflow.md](reference/teacher-workflow.md).
 
@@ -165,6 +169,8 @@ engine/style_kinetic_9x16.html  ready style motion-06: kinetic typography reel f
 scripts/kinetic_timing.py      lines.json + recording (or Piper voice) -> voice.wav, kinetic.json, events.json
 engine/finishes.js       optional finishes for any look: liquid glass cards, retro / VHS grain
 engine/                  two working engine pages (16:9 lesson with lip-sync, 9:16 reel with mesh rig) + README
+reference/story-mode.md  story mode: brainstorm 3 ideas, size the story to the video, narrator + character voices
+reference/story/         storyteller rules (storyteller.md), style DNA, story bible template
 reference/looks.md       the look menu: six groups, what each needs, how to offer and build it
 reference/               cast and voice rules, storyboard format, Flow/Veo guide, motion rules, checks, index format
 reference/sources-and-assets.md  topic source matrix, verification, permissions, blending and credits

@@ -1,4 +1,4 @@
-# AI4EduTech Video Skill v1.7
+# AI4EduTech Video Skill v1.8
 
 Teacher-first educational video production combining the AI4EduTech Asset Library with optional verified external evidence. Start with [SKILL.md](SKILL.md).
 
@@ -7,6 +7,8 @@ Teacher-first educational video production combining the AI4EduTech Asset Librar
 Before anything is written, the teacher picks one of six looks: 3D library characters (default), another art style (comic, watercolor, paper; flat, clay and felt for four characters), **a style drawn fully in code with no pictures** (24 styles: stickman, whiteboard, chalkboard, kinetic typography, infographics, maps, blueprint, pixel art…), **a documentary with real verified photos** (museums, science, space, nature), a hybrid, or an optional Google Flow / Veo cartoon. Print the menu with `python scripts/library.py looks`; filter styles with `python scripts/library.py styles --visuals none|library|photos`. See [reference/looks.md](reference/looks.md).
 
 ![Style chooser](docs/style-chooser.jpg)
+
+**New in v1.8:** story mode: when someone wants a story instead of an explainer, the skill brainstorms three ideas, writes the chosen one as a cinematic story (فصحى narration, natural dialogue), fits it to the video length and gives each speaker a voice script. See [reference/story-mode.md](reference/story-mode.md).
 
 **New in v1.7:** the first ready-made style, kinetic typography: write the lines, time them to the recording with `scripts/kinetic_timing.py`, and render `engine/style_kinetic_9x16.html`.
 
