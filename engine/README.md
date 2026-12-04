@@ -23,3 +23,14 @@ Two complete, working pages to copy from. Each is one HTML file with a determini
 5. Render everything: `python scripts/render.py page.html frames/ --size 1080x1920`.
 
 The page needs `window.DUR`, `window.draw(t)` and `window.READY = true` once fonts and pictures are loaded, and must draw on `<canvas id="c">`.
+
+
+## External evidence composition (v1.4)
+
+The examples and Python helpers are unchanged; they do not interpret `evidence` or `source_refs`. The agent must extend its copied page explicitly:
+
+1. Use the selected sourcing mode and [source guide](../reference/sources-and-assets.md). Keep approved downloaded originals under `evidence/` with registry IDs; never loosen `library.py` restrictions or put external IDs in library fields.
+2. Add each evidence image to the page's asset map, preload/decode it and load fonts before setting `READY`. For video evidence, implement deterministic time-based frame selection in the renderer, or compose in an editor and verify; these engine examples do not supply a general video-evidence player.
+3. Draw the evidence with preserved aspect ratio in a source panel/full-screen layer. Draw library characters/props independently. Add verified pointers, text and required credits as separate layers; keep essential detail unobstructed. Recompose for both ratios.
+4. Inspect stills and scene transitions after fonts/assets load. Repeat representative frame times out of order to check deterministic rendering. A missing evidence file, pending rights or unresolved factual label blocks that dependent shot.
+5. Preserve originals, record modifications and actual uses in the register, and include matching credits in delivery. Do not label a copied sample page as an implemented sourcing pipeline.

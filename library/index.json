@@ -12,7 +12,12 @@
   "hands": 15,
   "states": 43,
   "mouths": 20,
-  "styles": 57
+  "styles": 57,
+  "motion_styles_by_visuals": {
+   "none": 24,
+   "library": 21,
+   "photos": 5
+  }
  },
  "characters": [
   {
@@ -23333,7 +23338,9 @@
     "#fff3b0"
    ],
    "font": "hand",
-   "entry": "pop"
+   "entry": "pop",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-02",
@@ -23351,7 +23358,9 @@
     "#ff5577"
    ],
    "font": "mono",
-   "entry": "step"
+   "entry": "step",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-03",
@@ -23369,7 +23378,9 @@
     "#fff8e1"
    ],
    "font": "sans",
-   "entry": "lift"
+   "entry": "lift",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-04",
@@ -23387,7 +23398,9 @@
     "#fff8c5"
    ],
    "font": "hand",
-   "entry": "draw"
+   "entry": "draw",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-05",
@@ -23405,7 +23418,9 @@
     "#fefae0"
    ],
    "font": "hand",
-   "entry": "draw"
+   "entry": "draw",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-06",
@@ -23423,7 +23438,9 @@
     "#fb5607"
    ],
    "font": "sans",
-   "entry": "slide"
+   "entry": "slide",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-07",
@@ -23441,7 +23458,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "pop"
+   "entry": "pop",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-08",
@@ -23459,7 +23478,9 @@
     "#fff1e6"
    ],
    "font": "sans",
-   "entry": "step"
+   "entry": "step",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-09",
@@ -23477,7 +23498,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "rise"
+   "entry": "rise",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-10",
@@ -23495,7 +23518,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "rise"
+   "entry": "rise",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-11",
@@ -23513,7 +23538,9 @@
     "#ffe66d"
    ],
    "font": "hand",
-   "entry": "pop"
+   "entry": "pop",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-12",
@@ -23531,7 +23558,9 @@
     "#fff2cc"
    ],
    "font": "serif",
-   "entry": "fade"
+   "entry": "fade",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-13",
@@ -23549,7 +23578,9 @@
     "#ffffff"
    ],
    "font": "serif",
-   "entry": "fade"
+   "entry": "fade",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-14",
@@ -23567,7 +23598,9 @@
     "#cfe3ff"
    ],
    "font": "mono",
-   "entry": "draw"
+   "entry": "draw",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-15",
@@ -23585,7 +23618,9 @@
     "#ffca3a"
    ],
    "font": "sans",
-   "entry": "draw"
+   "entry": "draw",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-16",
@@ -23603,7 +23638,9 @@
     "#f1c21b"
    ],
    "font": "serif",
-   "entry": "grow"
+   "entry": "grow",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-17",
@@ -23621,7 +23658,9 @@
     "#ffffff"
    ],
    "font": "mono",
-   "entry": "grow"
+   "entry": "grow",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-18",
@@ -23639,7 +23678,9 @@
     "#ffe5d9"
    ],
    "font": "sans",
-   "entry": "draw"
+   "entry": "draw",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-19",
@@ -23657,7 +23698,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "slide"
+   "entry": "slide",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-20",
@@ -23675,7 +23718,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "flip"
+   "entry": "flip",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-21",
@@ -23693,7 +23738,9 @@
     "#ffffff"
    ],
    "font": "hand",
-   "entry": "slide"
+   "entry": "slide",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-22",
@@ -23711,7 +23758,9 @@
     "#ffffff"
    ],
    "font": "serif",
-   "entry": "draw"
+   "entry": "draw",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed. Map shapes come from public-domain map data, drawn in code."
   },
   {
    "id": "motion-23",
@@ -23729,7 +23778,9 @@
     "#ffffff"
    ],
    "font": "serif",
-   "entry": "fade"
+   "entry": "fade",
+   "visuals": "photos",
+   "visuals_note": "Built around real, verified photographs or documents (documentary); follow reference/sources-and-assets.md."
   },
   {
    "id": "motion-24",
@@ -23747,7 +23798,9 @@
     "#fff0f3"
    ],
    "font": "sans",
-   "entry": "fade"
+   "entry": "fade",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-25",
@@ -23765,7 +23818,9 @@
     "#ffffff"
    ],
    "font": "serif",
-   "entry": "lift"
+   "entry": "lift",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-26",
@@ -23783,7 +23838,9 @@
     "#fff3bf"
    ],
    "font": "hand",
-   "entry": "draw"
+   "entry": "draw",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-27",
@@ -23801,7 +23858,9 @@
     "#ffffff"
    ],
    "font": "hand",
-   "entry": "pop"
+   "entry": "pop",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-28",
@@ -23819,7 +23878,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "slide"
+   "entry": "slide",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-29",
@@ -23837,7 +23898,9 @@
     "#ffffff"
    ],
    "font": "hand",
-   "entry": "pop"
+   "entry": "pop",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-30",
@@ -23855,7 +23918,9 @@
     "#f1faee"
    ],
    "font": "sans",
-   "entry": "stamp"
+   "entry": "stamp",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-31",
@@ -23873,7 +23938,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "slide"
+   "entry": "slide",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-32",
@@ -23891,7 +23958,9 @@
     "#ffd166"
    ],
    "font": "sans",
-   "entry": "fade"
+   "entry": "fade",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-33",
@@ -23909,7 +23978,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "draw"
+   "entry": "draw",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-34",
@@ -23927,7 +23998,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "flip"
+   "entry": "flip",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-35",
@@ -23945,7 +24018,9 @@
     "#a8dadc"
    ],
    "font": "sans",
-   "entry": "slide"
+   "entry": "slide",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-36",
@@ -23963,7 +24038,9 @@
     "#ffffff"
    ],
    "font": "hand",
-   "entry": "pop"
+   "entry": "pop",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-37",
@@ -23981,7 +24058,9 @@
     "#ffffff"
    ],
    "font": "hand",
-   "entry": "pop"
+   "entry": "pop",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-38",
@@ -23999,7 +24078,9 @@
     "#ffffff"
    ],
    "font": "hand",
-   "entry": "rise"
+   "entry": "rise",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-39",
@@ -24017,7 +24098,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "slide"
+   "entry": "slide",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-40",
@@ -24035,7 +24118,9 @@
     "#fff8e1"
    ],
    "font": "hand",
-   "entry": "pop"
+   "entry": "pop",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-41",
@@ -24053,7 +24138,9 @@
     "#ffffff"
    ],
    "font": "hand",
-   "entry": "step"
+   "entry": "step",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-42",
@@ -24071,7 +24158,9 @@
     "#ffffff"
    ],
    "font": "serif",
-   "entry": "rise"
+   "entry": "rise",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-43",
@@ -24089,7 +24178,9 @@
     "#ffffff"
    ],
    "font": "hand",
-   "entry": "draw"
+   "entry": "draw",
+   "visuals": "photos",
+   "visuals_note": "Built around real, verified photographs or documents (documentary); follow reference/sources-and-assets.md."
   },
   {
    "id": "motion-44",
@@ -24107,7 +24198,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "slide"
+   "entry": "slide",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-45",
@@ -24125,7 +24218,9 @@
     "#ffffff"
    ],
    "font": "serif",
-   "entry": "slide"
+   "entry": "slide",
+   "visuals": "photos",
+   "visuals_note": "Built around real, verified photographs or documents (documentary); follow reference/sources-and-assets.md."
   },
   {
    "id": "motion-46",
@@ -24143,7 +24238,9 @@
     "#ffffff"
    ],
    "font": "mono",
-   "entry": "pop"
+   "entry": "pop",
+   "visuals": "photos",
+   "visuals_note": "Built around real, verified photographs or documents (documentary); follow reference/sources-and-assets.md."
   },
   {
    "id": "motion-47",
@@ -24161,7 +24258,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "stamp"
+   "entry": "stamp",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed."
   },
   {
    "id": "motion-48",
@@ -24179,7 +24278,9 @@
     "#ffffff"
    ],
    "font": "sans",
-   "entry": "fade"
+   "entry": "fade",
+   "visuals": "none",
+   "visuals_note": "Fully code-drawn (SVG/canvas): no library pictures and no photos needed. Map shapes come from public-domain map data, drawn in code."
   },
   {
    "id": "motion-49",
@@ -24197,7 +24298,9 @@
     "#ffffff"
    ],
    "font": "serif",
-   "entry": "zoom"
+   "entry": "zoom",
+   "visuals": "library",
+   "visuals_note": "Built around AI4EduTech library characters, props or backgrounds."
   },
   {
    "id": "motion-50",
@@ -24215,7 +24318,9 @@
     "#ffffff"
    ],
    "font": "serif",
-   "entry": "fade"
+   "entry": "fade",
+   "visuals": "photos",
+   "visuals_note": "Built around real, verified photographs or documents (documentary); follow reference/sources-and-assets.md."
   }
  ],
  "settings": {
