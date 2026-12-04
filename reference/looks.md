@@ -24,6 +24,14 @@ Every motion style in `index.json` carries `visuals`: `none`, `library` or `phot
 
 ## How to offer it
 
+**Show the picture first.** The style chooser picture shows every look as a square with its name in Arabic and English:
+
+- In the skill: `docs/style-chooser.jpg`
+- Online: https://raw.githubusercontent.com/ahmadelhendawy1/ai4edutech-video-skill/main/docs/style-chooser.jpg
+- On GitHub: https://github.com/ahmadelhendawy1/ai4edutech-video-skill/blob/main/docs/style-chooser.jpg
+
+If you can send files or show images in the chat, send `docs/style-chooser.jpg` with the menu. Otherwise give the online link so the teacher can open it. Then list the choices in text as below; the teacher answers with a number or a style name.
+
 Keep it to one short list with the default marked, and let the teacher answer in their own words. Suggest the one or two groups that fit the subject.
 
 English:
