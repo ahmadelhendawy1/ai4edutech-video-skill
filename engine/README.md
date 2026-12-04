@@ -31,10 +31,10 @@ A complete, reusable page for the trending moving-text style. No pictures needed
 
 1. Write `lines.json`: one entry per spoken line, each word with what is said (Arabic with full tashkeel) and optional `show`, `fx` and `icon`. Example: `examples/kinetic_magnet/lines.json`.
    - `fx`: `mark` (marker sweep), `grow` (bigger, accent colour), `strike` (crossed out), `yes` (green + tick), `no` (red + shake + cross), `zoom` (camera punch), `count` (number counts up; put the digit in `show`), `pop` (springs in).
-   - `icon`: `magnet`, `nail`, `clip`, `pencil`, `star`, `check`, `cross`, `bulb`, drawn in code above the word.
+   - `icon`: `magnet`, `nail`, `clip`, `pencil`, `star`, `check`, `cross`, `bulb`, `door`, `bike`, `wrench`, `moon`, drawn in code above the word.
    - `palette`: background, text, marker, grow colour, yes, no. Default is the style's palette from the index.
 2. Time it:
-   - from the teacher's recording (leave a short pause between lines): `python scripts/kinetic_timing.py lines.json --audio narration.mp3 --out reel/`
+   - from the teacher's recording or a TTS file (Gemini, ElevenLabs…); pauses at commas or colons are fine, the text is matched to the pauses by its punctuation: `python scripts/kinetic_timing.py lines.json --audio narration.mp3 --out reel/`
    - or from an offline Piper voice: `python scripts/kinetic_timing.py lines.json --piper voice.onnx --length-scale 0.8 --out reel/`
    It writes `voice.wav`, `kinetic.json` (a time for every word) and `events.json` (sound effects).
 3. Copy `style_kinetic_9x16.html` (as `index.html`) and `finishes.js` into `reel/`, with the Cairo 900 fonts in `reel/a/` (`cairo-arabic-900-normal.woff2`, `cairo-latin-900-normal.woff2` from `npm pack @fontsource/cairo`).

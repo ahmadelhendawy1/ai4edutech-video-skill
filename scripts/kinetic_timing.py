@@ -4,14 +4,15 @@
 Two ways to get the voice:
   1. The teacher's recording (or any TTS file they made), one take with a short pause between lines:
        python kinetic_timing.py lines.json --audio narration.mp3 --out reel/
-     The lines are found from the pauses (the N-1 longest pauses split N lines), then each line's words get times.
+     The text is cut into phrases at punctuation and matched to the recording's pauses by length, so pauses at commas or
+     colons don't break the timing; then each line's words get times.
   2. An offline Piper voice, if one is installed (pip install piper-tts) and you have its .onnx file:
        python kinetic_timing.py lines.json --piper voice.onnx --length-scale 0.8 --out reel/
 
 lines.json:
   {"title": "...", "lang": "ar" | "en", "palette": ["#bg", "#text", "#accent1", "#accent2", "#yes", "#no"],
    "lines": [ {"words": [ {"say": "word as spoken (Arabic with full tashkeel)", "show": "optional on-screen text",
-                           "fx": "mark|grow|strike|yes|no|zoom|count|pop", "icon": "magnet|nail|clip|pencil|star|check|cross|bulb"} ]} ]}
+                           "fx": "mark|grow|strike|yes|no|zoom|count|pop", "icon": "magnet|nail|clip|pencil|star|check|cross|bulb|door|bike|wrench|moon"} ]} ]}
 
 Word times inside a line are spread by spoken length (letters + vowel marks) and snapped to real pauses in the audio,
 so emphasis lands on the word. They are close, not exact: check stills at a few emphasis words.
@@ -90,14 +91,61 @@ def tts_piper(model, text, length_scale):
     return decode(tmp)
 
 
-def split_lines(x, n):
-    """cut one recording into n lines at its n-1 longest pauses"""
+PUNCT = re.compile(r'[.!?؟،,:;…"»)]+$|\.\.\.$')
+
+
+def split_lines(x, L):
+    """find where each line starts and ends in one recording.
+    Speakers pause after punctuation (، . ... : ! ؟), not always longest between lines. So the text is cut into phrases
+    at punctuation, and the phrase boundaries are matched to the recording's pauses by dynamic programming: matched
+    pieces must have the spoken length their words predict; a boundary may have no pause (a comma read straight
+    through) and a pause may fall inside a phrase (a breath), each at a small cost. Line edges are phrase edges."""
     a, b = speech_span(x)
-    ps = sorted([p for p in pauses(x, .18) if a < p[0] and p[1] < b], key=lambda p: p[1] - p[0], reverse=True)[:n - 1]
-    if len(ps) < n - 1: sys.exit(f'found only {len(ps) + 1} spoken parts for {n} lines: leave a short pause between lines, or merge lines')
-    cuts = sorted((p0 + p1) / 2 for p0, p1 in ps)
-    edges = [0.0] + cuts + [len(x) / SR]
-    return [(edges[i], edges[i + 1]) for i in range(n)]
+    ps = [p for p in pauses(x, .15) if a < p[0] and p[1] < b]
+    # phrases: (line index, weight); a phrase ends at punctuation or at the end of a line
+    phr = []
+    for li, ln in enumerate(L):
+        cur = 0.0
+        for wi, wd in enumerate(ln['words']):
+            cur += weight(wd['say'])
+            if PUNCT.search(wd['say'].strip()) or wi == len(ln['words']) - 1: phr.append((li, cur)); cur = 0.0
+    m, M = len(phr), len(ps)
+    W = np.concatenate([[0], np.cumsum([w for _, w in phr])])
+    mids = [(p0 + p1) / 2 for p0, p1 in ps]; plen = [p1 - p0 for p0, p1 in ps]
+    pause_before = np.concatenate([[0], np.cumsum(plen)])
+    talk = (b - a) - sum(plen); rate = talk / W[-1]
+    # node i = boundary after phrase i (0 = start, m = end); node j = pause j (-1 = start a, M = end b)
+    def t_of(j): return a if j < 0 else b if j >= M else mids[j]
+    def speech_between(j0, j1):   # speaking time between two pause nodes
+        t = t_of(j1) - t_of(j0)
+        lo, hi = j0 + 1, min(j1, M)
+        return t - sum(plen[lo:hi]) - (plen[j0] / 2 if j0 >= 0 else 0) - (plen[j1] / 2 if j1 < M else 0)
+    line_end = {i + 1 for i in range(m) if i == m - 1 or phr[i][0] != phr[i + 1][0]}
+    INF = 1e18; D = {(0, -1): 0.0}; B = {}
+    nodes = [(i, j) for i in range(1, m + 1) for j in range(M)] + [(m, M)]
+    for (i, j) in nodes:
+        best, arg = INF, None
+        for (i0, j0), c0 in D.items():
+            if i0 >= i or j0 >= j or c0 >= INF: continue
+            exp = rate * (W[i] - W[i0]); got = speech_between(j0, j)
+            c = ((got - exp) / (exp * .3 + .25)) ** 2
+            c += sum(2.5 if k in line_end else .6 for k in range(i0 + 1, i))     # boundaries read with no pause
+            c += sum(3.0 * plen[k] for k in range(j0 + 1, min(j, M)))            # pauses inside a phrase
+            if c0 + c < best: best, arg = c0 + c, (i0, j0)
+        if arg is not None: D[(i, j)] = best; B[(i, j)] = arg
+    node = (m, M); match = {}
+    while node in B: match[node[0]] = node[1]; node = B[node]
+    # time of every phrase boundary: matched pause, or spread by weight between matched neighbours
+    known = sorted([(0, a)] + [(i, t_of(j)) for i, j in match.items()])
+    def tb(i):
+        for (i0, t0), (i1, t1) in zip(known, known[1:]):
+            if i0 <= i <= i1: return t0 if i1 == i0 else t0 + (t1 - t0) * (W[i] - W[i0]) / (W[i1] - W[i0])
+        return b
+    edges, li = [], 0
+    starts = [0] + [i for i in range(1, m) if phr[i][0] != phr[i - 1][0]]
+    bounds = [tb(i) for i in starts] + [len(x) / SR]
+    bounds[0] = 0.0
+    return [(bounds[k], bounds[k + 1]) for k in range(len(L))]
 
 
 def main():
@@ -120,7 +168,7 @@ def main():
     else:
         x = decode(a.audio); sa, sb = speech_span(x)
         x = np.concatenate([np.zeros(int(lead * SR), np.float32), x[int(sa * SR):int(sb * SR)], np.zeros(int(tail * SR), np.float32)])
-        for (s0, s1), ln in zip(split_lines(x, len(L)), L):
+        for (s0, s1), ln in zip(split_lines(x, L), L):
             seg = x[int(s0 * SR):int(s1 * SR)]; ts = word_times(ln['words'], seg, s0)
             a0, a1 = speech_span(seg); out_lines.append((s0 + a0, s0 + a1, ts))
         voice = x

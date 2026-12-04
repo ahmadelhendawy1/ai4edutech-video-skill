@@ -14,7 +14,7 @@ html,body{margin:0;background:#000}canvas{display:block;height:100vh;width:auto;
    palette: [background, text, accent1 (marker), accent2 (grow), yes, no].
    fx: mark (marker sweep) · grow (bigger, accent colour) · strike (crossed out) · yes (green + tick) · no (red + shake + cross)
        zoom (camera punch) · count (number counts up) · pop (springs in). Default entry: slide up with a settle.
-   icon: magnet · nail · clip · pencil · star · check · cross · bulb (drawn in code above the word).
+   icon: magnet · nail · clip · pencil · star · check · cross · bulb · door · bike · wrench · moon (drawn in code above the word).
    Optional: ?data=other.json, ?glass=1 (glass card behind each line), ?retro=1 (retro grain). Deterministic draw(t). */
 const C = document.getElementById('c'), g = C.getContext('2d'), W = 720, H = 1280, S = 1.5;
 const Q = new URLSearchParams(location.search), DATA = Q.get('data') || 'kinetic.json';
@@ -86,6 +86,19 @@ function icon(name, x, y, s, k) {
       g.rotate(-.6); g.fillStyle = '#ffbe0b'; g.strokeStyle = ink; g.lineWidth = 4;
       g.fillRect(-12, -46, 24, 70); g.strokeRect(-12, -46, 24, 70); g.fillStyle = '#f2d3a6'; g.beginPath(); g.moveTo(-12, 24); g.lineTo(12, 24); g.lineTo(0, 50); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = '#ef476f'; g.fillRect(-12, -58, 24, 12); g.strokeRect(-12, -58, 24, 12); break;
+    case 'door':
+      g.fillStyle = '#8c5a3c'; g.strokeStyle = ink; g.lineWidth = 5; g.fillRect(-30, -50, 60, 100); g.strokeRect(-30, -50, 60, 100);
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; g.strokeRect(-20, -40, 40, 34); g.strokeRect(-20, 2, 40, 38);
+      g.fillStyle = P[2]; g.beginPath(); g.arc(18, 4, 5, 0, 7); g.fill(); break;
+    case 'bike':
+      g.strokeStyle = P[1]; g.lineWidth = 6; g.beginPath(); g.arc(-30, 18, 22, 0, 7); g.stroke(); g.beginPath(); g.arc(32, 18, 22, 0, 7); g.stroke();
+      g.strokeStyle = P[2]; g.lineWidth = 7; g.beginPath(); g.moveTo(-30, 18); g.lineTo(-6, -14); g.lineTo(22, -14); g.lineTo(32, 18); g.moveTo(-6, -14); g.lineTo(2, 18); g.lineTo(22, -14); g.moveTo(-12, -24); g.lineTo(2, -24); g.moveTo(22, -14); g.lineTo(18, -30); g.lineTo(30, -32); g.stroke(); break;
+    case 'wrench':
+      g.rotate(-.7); g.fillStyle = '#b8bec7'; g.strokeStyle = ink; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(-8, -20); g.lineTo(8, -20); g.lineTo(8, 46); g.arc(0, 46, 8, 0, Math.PI); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.arc(0, -34, 22, 0, 7); g.fill(); g.stroke(); g.fillStyle = P[0]; g.fillRect(-7, -60, 14, 26); break;
+    case 'moon':
+      g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(0, 0, 40, 0, 7); g.fill(); g.fillStyle = P[0]; g.beginPath(); g.arc(18, -12, 36, 0, 7); g.fill(); break;
     case 'check': g.strokeStyle = P[4]; g.lineWidth = 16; g.beginPath(); g.moveTo(-34, 0); g.lineTo(-10, 26); g.lineTo(38, -28); g.stroke(); break;
     case 'cross': g.strokeStyle = P[5]; g.lineWidth = 16; g.beginPath(); g.moveTo(-30, -30); g.lineTo(30, 30); g.moveTo(30, -30); g.lineTo(-30, 30); g.stroke(); break;
     case 'star': g.fillStyle = P[2]; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 20 : 46, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); break;
