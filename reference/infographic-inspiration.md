@@ -12,14 +12,16 @@ It was written for an image generator, so **don't paste a prompt and put the pic
 
 ## Steps
 
-1. **Find candidates** for the lesson (subject, topic, shape):
+1. **Unlock the book.** It ships locked (`library/nano-banana/nanabana_prompts.enc`). Ask the user once for the book password (buyers get it from AI4EduTech) and pass it with `--password` or `NANO_BANANA_PASSWORD`; never write it into a file, a commit or the video. `check` confirms it. No password, or a wrong one: say so in one line and carry on with the built-in looks in [looks.md](looks.md).
+2. **Find candidates** for the lesson (subject, topic, shape):
    ```bash
-   python scripts/infographic_ideas.py find "<topic words>" [--subject sciences] [--tag "Morphic Glass"] [--shape 9:16]
-   python scripts/infographic_ideas.py show "<id>" [--ar]
+   python scripts/infographic_ideas.py check --password "<pw>"
+   python scripts/infographic_ideas.py find "<topic words>" --password "<pw>" [--subject sciences] [--tag "Morphic Glass"] [--shape 9:16]
+   python scripts/infographic_ideas.py show "<id>" --password "<pw>" [--ar]
    ```
    Offer the user two or three (title + one line each) only if the look isn't decided yet; otherwise pick the best and say which.
-2. **Turn the prompt into a scene plan.** Keep: layout (centre orb + 8 capsules; vertical steps; left-to-right timeline), surfaces (glass cards, chalk board, neon), palette, background, the character's place (small Pixar teacher in the corner = a cast character from the library). Drop: resolution words ("8K", "Ultra-HD"), "Nano Banana PRO", and any text the picture would carry.
-3. **Map it to this skill's parts:**
+3. **Turn the prompt into a scene plan.** Keep: layout (centre orb + 8 capsules; vertical steps; left-to-right timeline), surfaces (glass cards, chalk board, neon), palette, background, the character's place (small Pixar teacher in the corner = a cast character from the library). Drop: resolution words ("8K", "Ultra-HD"), "Nano Banana PRO", and any text the picture would carry.
+4. **Map it to this skill's parts:**
    - **Glass / Morphic Glass / Nexus** → `engine/finishes.js` `FIN.glassCard` for cards and capsules, a soft gradient or library background behind.
    - **Board & blackboard designs** → chalk/whiteboard look, handwriting reveal on the voice.
    - **Pixar mind maps** → centre node pops first, branches draw out one per spoken idea, labels 1–2 words.
@@ -27,8 +29,8 @@ It was written for an image generator, so **don't paste a prompt and put the pic
    - **Posters / stickers / certificates** → end card or thumbnail (rendered still, text in code).
    - **Pixar teacher or students** → library cast (`library.py looks`) in the matching style, never a new AI face per scene.
    - **Retro / neon / watercolour** → `FIN.retro` and the matching look from [looks.md](looks.md).
-4. **Animate it on the voice:** one piece per spoken idea, entrance 0.3–0.5 s, hold the full infographic 2–3 s at the end so it can be read (or screenshot).
-5. **Checks** as usual ([checks.md](checks.md)): Arabic right to left, no AI text, no logo, nothing clipped, readable on a phone.
+5. **Animate it on the voice:** one piece per spoken idea, entrance 0.3–0.5 s, hold the full infographic 2–3 s at the end so it can be read (or screenshot).
+6. **Checks** as usual ([checks.md](checks.md)): Arabic right to left, no AI text, no logo, nothing clipped, readable on a phone.
 
 ## Prompts with placeholders
 
@@ -36,4 +38,4 @@ Many prompts carry `{{LESSON_TOPIC}}`, `{{SUBJECT}}`, `{{GRADE_LEVEL}}`. Fill th
 
 ## Where the book lives
 
-`scripts/infographic_ideas.py` looks for it in this order: `--book <path>`, the `NANO_BANANA_BOOK` environment variable, `library/nano-banana/nanabana_prompts.json` in the skill folder, then the AI4EduTech library on GitHub. If none is reachable, say so and carry on with the built-in looks.
+Locked with AES-256 in `library/nano-banana/nanabana_prompts.enc` (in this skill and on GitHub). `scripts/infographic_ideas.py` unlocks it in memory with the password (Python `cryptography`, or the `openssl` command); the open book is never saved. If the teacher wants a still infographic rather than a video, the separate **Nano Banana infographic skill** interviews them and writes the finished image prompt.
