@@ -15,6 +15,7 @@ Assemble teaching visuals from the ready library. When selected by the teacher, 
 
 ## What changed in v1.9
 
+- **Infographic inspiration.** For "cool infographic" videos, search the Nano Banana prompt book (344 tested layouts: glass boards, Pixar glass mind maps, timelines, flow maps, metaphors) with `scripts/infographic_ideas.py`, then rebuild the chosen layout in code on the voice, or use a text-free Nano Banana plate under coded text. See [reference/infographic-inspiration.md](reference/infographic-inspiration.md).
 - **Copy a video's style.** The user shares a video whose look they love; you study it like an editor (`scripts/style_study.py`: cuts and pace, time-stamped contact sheets, close bursts, full frames, colours), write a one-page style card, save it as a reusable custom style (`style.json`), and build their lesson or story in it. The style is copied, never the content. See [reference/copy-style.md](reference/copy-style.md). Method adapted from claude-copy-style by Jason Cooperson (MIT); see NOTICE.md.
 
 ## What changed in v1.8
@@ -173,6 +174,8 @@ engine/style_kinetic_9x16.html  ready style motion-06: kinetic typography reel f
 scripts/kinetic_timing.py      lines.json + recording (or Piper voice) -> voice.wav, kinetic.json, events.json
 engine/finishes.js       optional finishes for any look: liquid glass cards, retro / VHS grain
 engine/                  two working engine pages (16:9 lesson with lip-sync, 9:16 reel with mesh rig) + README
+reference/infographic-inspiration.md  using the Nano Banana prompt book for infographic scenes
+scripts/infographic_ideas.py  search the prompt book (find / show / categories)
 reference/copy-style.md  copy a video's style: study it, style card, custom style.json, build in it
 scripts/style_study.py   reference video -> cuts, contact sheets, frames, colours (study/)
 templates/style-card.md  the one-page style card
