@@ -49,6 +49,7 @@ Besides a full lesson video, offer a **short reel of 20-30 seconds** for phones 
 | **Drawn in code, no pictures** | 24 styles such as stickman, whiteboard, chalkboard, kinetic typography, infographics, maps, blueprint, pixel art, pictograms, flashcards | Nothing to download | Maths, grammar, vocabulary, processes, data, geography, quick explainers |
 | **Documentary with real photos** | 5 styles: museum diorama, naturalist's notebook, news desk, specimen sheet, annotated photo essay | Verified real photos/documents | History, museums, science, space, nature, current topics |
 | **Hybrid** | A library presenter explains real photos or code-drawn diagrams | Library + photos or code | Explaining authentic evidence to young pupils |
+| **Copy a video's style** | The user shares a video they love; study it, write a style card, save it as a custom style and build in it ([copy-style.md](copy-style.md)) | Whatever the copied style needs | Matching a channel's or a creator's look |
 | **3D cartoon with Flow / Veo** | Reference frames and prompts; the teacher generates silent clips in their own account | Library pictures + the teacher's Flow account | A cinematic cartoon; optional and manual |
 
 ## How to offer it

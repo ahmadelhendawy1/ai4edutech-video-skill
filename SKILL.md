@@ -3,7 +3,7 @@ name: ai4edutech-video-skill
 description: Create educational lesson videos, explainers and classroom stories through a teacher interview, faithful lesson extraction, optional verified external evidence blended with the AI4EduTech Asset Library, script-first manual voice handoff, and scenes synchronized to uploaded narration. Support presenter-led, documentary and hybrid videos; prepare optional reference frames and prompts for a manual Flow / Veo handoff.
 ---
 
-# AI4EduTech Video Skill v1.8
+# AI4EduTech Video Skill v1.9
 
 **Made by Ahmad Elhendawy · [AI4EduTech.com](https://ai4edutech.com)**
 
@@ -12,6 +12,10 @@ Assemble teaching visuals from the ready library. When selected by the teacher, 
 - **Library (pictures + index):** https://github.com/ahmadelhendawy1/ai4edutech-asset-library
 - **Index:** `https://raw.githubusercontent.com/ahmadelhendawy1/ai4edutech-asset-library/main/index.json`
 - **This skill:** https://github.com/ahmadelhendawy1/ai4edutech-video-skill
+
+## What changed in v1.9
+
+- **Copy a video's style.** The user shares a video whose look they love; you study it like an editor (`scripts/style_study.py`: cuts and pace, time-stamped contact sheets, close bursts, full frames, colours), write a one-page style card, save it as a reusable custom style (`style.json`), and build their lesson or story in it. The style is copied, never the content. See [reference/copy-style.md](reference/copy-style.md). Method adapted from claude-copy-style by Jason Cooperson (MIT); see NOTICE.md.
 
 ## What changed in v1.8
 
@@ -169,6 +173,9 @@ engine/style_kinetic_9x16.html  ready style motion-06: kinetic typography reel f
 scripts/kinetic_timing.py      lines.json + recording (or Piper voice) -> voice.wav, kinetic.json, events.json
 engine/finishes.js       optional finishes for any look: liquid glass cards, retro / VHS grain
 engine/                  two working engine pages (16:9 lesson with lip-sync, 9:16 reel with mesh rig) + README
+reference/copy-style.md  copy a video's style: study it, style card, custom style.json, build in it
+scripts/style_study.py   reference video -> cuts, contact sheets, frames, colours (study/)
+templates/style-card.md  the one-page style card
 reference/story-mode.md  story mode: brainstorm 3 ideas, size the story to the video, narrator + character voices
 reference/story/         storyteller rules (storyteller.md), style DNA, story bible template
 reference/looks.md       the look menu: six groups, what each needs, how to offer and build it

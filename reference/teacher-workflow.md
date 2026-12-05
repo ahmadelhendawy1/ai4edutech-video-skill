@@ -53,7 +53,7 @@ Default to 3D library motion graphics for library elements. Paid generation is n
 
 Save `project-state.json` with:
 
-- `skill_version: "1.8"`, `stage`, `teacher_name`, `teacher_gender`, `school`, `subject`, `grade`, `lesson_title`, `sources` (teacher file paths/pages), `extracted_lesson`, `unresolved_ocr`.
+- `skill_version: "1.9"`, `stage`, `teacher_name`, `teacher_gender`, `school`, `subject`, `grade`, `lesson_title`, `sources` (teacher file paths/pages), `extracted_lesson`, `unresolved_ocr`.
 - `ratio`, `target_duration_seconds`, `duration_is_strict`, `narration_language`, `narrator_voice_gender`, `voice_advice`, `words_per_second`, `look` (`3d`, `art:<style>`, `code:<motion-id>`, `photos:<motion-id>`, `hybrid`, `flow`), `finishes` (list: `glass`, `retro`), `mode` (`explainer`, `story`), `story_bible_path`, `format` (`lesson`, `short_reel`, `series`), `series_parts`, `style`, `output_mode` (`motion_graphics` or `flow_manual`), `presentation_mode` (`presenter_led`, `documentary`, `hybrid`), `cast` (cast output, null for documentary).
 - `visual_source_mode` (`library_only`, `teacher_materials_plus_library`, `verified_sources_plus_library`), `source_register_path`, `research_as_of`, `topic_scope`, `credits_path`, `source_gaps`.
 - `storyboard_path`, `draft_path`, `voice_script_path`, `voice_script_version`, `voice_map_path`, `audio_paths`, `final_path`, `flow_handoff_path`, `flow_clip_paths`, `delivery_type` (`video` or `flow_handoff`), `pending_question`.
